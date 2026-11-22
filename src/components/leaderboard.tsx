@@ -12,7 +12,7 @@ function timeAgo(iso: string) {
   return days === 1 ? "yesterday" : `${days} days ago`;
 }
 
-/** "Papers completed" leaderboard plus a feed of who completed what recently. */
+/** Leaderboard (papers viewed and completed) plus a feed of who completed what recently. */
 export function Leaderboard({
   rows,
   recent,
@@ -27,34 +27,47 @@ export function Leaderboard({
   return (
     <section className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
       <div className="card p-6">
-        <h2 className="font-display text-xl font-semibold">Papers completed leaderboard</h2>
-        <p className="text-sm text-ink-600">Out of {totalPapers} papers in total.</p>
+        <h2 className="font-display text-xl font-semibold">Leaderboard</h2>
+        <p className="text-sm text-ink-600">
+          Ranked by papers completed, then papers viewed. Out of {totalPapers} papers in total.
+        </p>
         {rows.length === 0 ? (
           <p className="mt-4 text-sm text-ink-600">No students yet.</p>
         ) : (
-          <ol className="mt-5 space-y-2">
-            {rows.map((r, i) => {
-              const me = r.id === currentUserId;
-              const medal = r.completed > 0 ? MEDALS[i] : undefined;
-              return (
-                <li
-                  key={r.id}
-                  className={`flex items-center gap-3 rounded-xl px-3 py-2 ${me ? "bg-gold-200/40 ring-1 ring-gold-300" : ""}`}
-                >
-                  <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-ink-100 text-sm font-semibold text-ink-700">
-                    {medal ?? i + 1}
-                  </span>
-                  <span className="min-w-0 flex-1 truncate font-medium">
-                    {r.name}
-                    {me && <span className="ml-1.5 text-xs font-semibold text-gold-700">(you)</span>}
-                  </span>
-                  <span className="shrink-0 text-sm text-ink-600">
-                    <span className="font-display text-lg font-semibold text-emerald-700">{r.completed}</span> completed
-                  </span>
-                </li>
-              );
-            })}
-          </ol>
+          <>
+            <div className="mt-5 flex items-center gap-3 px-3 text-xs font-semibold tracking-wide text-ink-500 uppercase">
+              <span className="w-8 shrink-0">#</span>
+              <span className="flex-1">Student</span>
+              <span className="w-16 shrink-0 text-right sm:w-20">Viewed</span>
+              <span className="w-16 shrink-0 text-right sm:w-20">Completed</span>
+            </div>
+            <ol className="mt-1 space-y-1">
+              {rows.map((r, i) => {
+                const me = r.id === currentUserId;
+                const medal = r.completed > 0 || r.viewed > 0 ? MEDALS[i] : undefined;
+                return (
+                  <li
+                    key={r.id}
+                    className={`flex items-center gap-3 rounded-xl px-3 py-2 ${me ? "bg-gold-200/40 ring-1 ring-gold-300" : ""}`}
+                  >
+                    <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-ink-100 text-sm font-semibold text-ink-700">
+                      {medal ?? i + 1}
+                    </span>
+                    <span className="min-w-0 flex-1 truncate font-medium">
+                      {r.name}
+                      {me && <span className="ml-1.5 text-xs font-semibold text-gold-700">(you)</span>}
+                    </span>
+                    <span className="w-16 shrink-0 text-right font-display text-lg font-semibold text-amber-700 sm:w-20">
+                      {r.viewed}
+                    </span>
+                    <span className="w-16 shrink-0 text-right font-display text-lg font-semibold text-emerald-700 sm:w-20">
+                      {r.completed}
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+          </>
         )}
       </div>
 
