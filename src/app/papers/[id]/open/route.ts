@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentUser, isAdmin } from "@/lib/auth";
 
 /**
@@ -32,7 +33,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   }
 
   if (!isAdmin(current.profile)) {
-    await supabase.from("paper_progress").upsert(
+    // Written by trusted server code for the verified student only (students cannot
+    // write progress directly). The database stamps the time.
+    await createAdminClient().from("paper_progress").upsert(
       { student_id: current.user.id, paper_id: paper.id, status: "in_progress" },
       { onConflict: "student_id,paper_id", ignoreDuplicates: true },
     );
