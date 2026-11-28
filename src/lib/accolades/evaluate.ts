@@ -199,16 +199,16 @@ export function evaluateAccolades(input: EvalInput): { ranked: RankedStudent[]; 
     const me = rankOf.get(s.id)!;
     const active = me.viewed > 0;
     const rankNote = `Rank ${me.rank} of ${n}`;
-    if (active && me.rank === 1) give("ahead-of-the-pack", `Currently held – ${rankNote}`);
+    if (active && me.rank === 1) give("ahead-of-the-pack", rankNote);
     else notHeldReason["ahead-of-the-pack"] = active ? `Overtaken – now ${rankNote}` : "No papers viewed yet";
-    if (active && me.rank <= 3) give("podium-finisher", `Currently held – ${rankNote}`);
+    if (active && me.rank <= 3) give("podium-finisher", rankNote);
     else notHeldReason["podium-finisher"] = active ? `Dropped out of the top 3 – now ${rankNote}` : "No papers viewed yet";
 
     // The Comeback: armed once outside the top 5; fires on reaching the top 3; held while in the top 3.
     let armed = input.comebackArmed.get(s.id) ?? false;
     const holdingComeback = input.activeNow.get(s.id)?.has("comeback") ?? false;
     if (holdingComeback) {
-      if (me.rank <= 3 && active) give("comeback", `Currently held – ${rankNote}`);
+      if (me.rank <= 3 && active) give("comeback", rankNote);
       else notHeldReason.comeback = `Dropped out of the top 3 – now ${rankNote}`;
     } else if (armed && active && me.rank <= 3) {
       give("comeback", `Climbed from outside the top 5 to ${rankNote}`);

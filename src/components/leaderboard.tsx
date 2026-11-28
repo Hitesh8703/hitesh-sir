@@ -31,8 +31,8 @@ export function Leaderboard({
   accolades?: Record<string, AccoladeCard[]>;
 }) {
   return (
-    <section className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-      <div className="card p-6">
+    <section className="grid grid-cols-1 gap-6 lg:grid-cols-[1.4fr_1fr]">
+      <div className="card min-w-0 p-6">
         <h2 className="font-display text-xl font-semibold">Leaderboard</h2>
         <p className="text-sm text-ink-600">
           Ranked by papers completed, then papers viewed. Out of {totalPapers} papers in total.
@@ -44,8 +44,8 @@ export function Leaderboard({
             <div className="mt-5 flex items-center gap-3 px-3 text-xs font-semibold tracking-wide text-ink-500 uppercase">
               <span className="w-8 shrink-0">#</span>
               <span className="flex-1">Student</span>
-              <span className="w-16 shrink-0 text-right sm:w-20">Viewed</span>
-              <span className="w-16 shrink-0 text-right sm:w-20">Completed</span>
+              <span className="w-12 shrink-0 text-right sm:w-20">Viewed</span>
+              <span className="w-12 shrink-0 text-right sm:w-20"><span className="sm:hidden">Done</span><span className="hidden sm:inline">Completed</span></span>
             </div>
             <ol className="mt-1 space-y-1">
               {rows.map((r, i) => {
@@ -68,10 +68,10 @@ export function Leaderboard({
                       </p>
                       <AccoladeStrip cards={accolades[r.id] ?? []} studentName={r.name} size={28} />
                     </div>
-                    <span className="w-16 shrink-0 pt-0.5 text-right font-display text-lg font-semibold text-amber-700 sm:w-20">
+                    <span className="w-12 shrink-0 pt-0.5 text-right font-display text-lg font-semibold text-amber-700 sm:w-20">
                       {r.viewed}
                     </span>
-                    <span className="w-16 shrink-0 pt-0.5 text-right font-display text-lg font-semibold text-emerald-700 sm:w-20">
+                    <span className="w-12 shrink-0 pt-0.5 text-right font-display text-lg font-semibold text-emerald-700 sm:w-20">
                       {r.completed}
                     </span>
                   </li>
@@ -82,7 +82,7 @@ export function Leaderboard({
         )}
       </div>
 
-      <div className="card p-6">
+      <div className="card min-w-0 p-6">
         <h2 className="font-display text-xl font-semibold">Recently completed</h2>
         {recent.length === 0 ? (
           <p className="mt-4 text-sm text-ink-600">Nobody has completed a paper yet. Be the first!</p>
