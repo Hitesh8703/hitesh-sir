@@ -8,6 +8,7 @@ export type StudentPaper = {
   subject_name: string;
   title: string;
   file_size: number;
+  kind: "question_paper" | "study_material";
   created_at: string;
   status: ProgressStatus | null;
   viewed: number;
@@ -29,7 +30,7 @@ export async function loadStudentData(userId: string) {
     await Promise.all([
       supabase
         .from("subjects")
-        .select("id, name, description, papers(id, subject_id, title, file_size, created_at)")
+        .select("id, name, description, papers(id, subject_id, title, file_size, kind, created_at)")
         .order("name"),
       supabase.from("paper_progress").select("paper_id, status").eq("student_id", userId),
       supabase.rpc("get_paper_stats"),
@@ -45,7 +46,7 @@ export async function loadStudentData(userId: string) {
     id: string;
     name: string;
     description: string;
-    papers: { id: string; subject_id: string; title: string; file_size: number; created_at: string }[];
+    papers: { id: string; subject_id: string; title: string; file_size: number; kind: "question_paper" | "study_material"; created_at: string }[];
   };
 
   const subjects: StudentSubject[] = ((subjectRows ?? []) as Row[]).map((s) => ({

@@ -5,6 +5,7 @@ import { requireAdmin } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { generateTempPassword } from "@/lib/password";
 import type { ActionState, Profile } from "@/lib/types";
+import { runAccoladeEngine } from "@/lib/accolades/engine";
 
 /** Loads a STUDENT account. Refuses to touch the admin account. */
 async function loadStudent(id: string) {
@@ -29,6 +30,7 @@ export async function studentAction(_prev: ActionState, formData: FormData): Pro
     const { error } = await admin.auth.admin.updateUserById(id, { ban_duration: "876000h" });
     if (error) return { error: error.message };
     await admin.from("profiles").update({ status: "suspended" }).eq("id", id);
+    await runAccoladeEngine({ wait: true }); // ranks change without this student
     revalidatePath("/admin", "layout");
     return { success: `${student.full_name} is suspended and can no longer log in.` };
   }
@@ -37,6 +39,7 @@ export async function studentAction(_prev: ActionState, formData: FormData): Pro
     const { error } = await admin.auth.admin.updateUserById(id, { ban_duration: "none" });
     if (error) return { error: error.message };
     await admin.from("profiles").update({ status: "active" }).eq("id", id);
+    await runAccoladeEngine({ wait: true });
     revalidatePath("/admin", "layout");
     return { success: `${student.full_name} is active again.` };
   }
@@ -57,6 +60,7 @@ export async function studentAction(_prev: ActionState, formData: FormData): Pro
     // Deleting the login also deletes the profile and all progress rows.
     const { error } = await admin.auth.admin.deleteUser(id);
     if (error) return { error: error.message };
+    await runAccoladeEngine({ wait: true });
     revalidatePath("/admin", "layout");
     return { success: `${student.full_name}'s account was deleted.` };
   }

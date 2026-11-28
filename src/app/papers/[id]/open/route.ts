@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentUser, isAdmin } from "@/lib/auth";
+import { runAccoladeEngineLater } from "@/lib/accolades/engine";
 
 /**
  * Opens (or, with ?download=1, downloads) a paper.
@@ -39,6 +40,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       { student_id: current.user.id, paper_id: paper.id, status: "in_progress" },
       { onConflict: "student_id,paper_id", ignoreDuplicates: true },
     );
+    runAccoladeEngineLater(); // views affect ranks and several accolades
   }
 
   const safeName = `${paper.title.replace(/[^\w\- ]+/g, "").trim() || "paper"}.pdf`;

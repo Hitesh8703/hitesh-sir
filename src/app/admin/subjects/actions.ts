@@ -4,12 +4,19 @@ import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import type { ActionState } from "@/lib/types";
+import { runAccoladeEngine } from "@/lib/accolades/engine";
 
 const BUCKET = "papers";
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 
 function refresh() {
   revalidatePath("/", "layout");
+}
+
+/** PDFs changed: re-check accolades (denominators, subject mastery, ranks). */
+async function refreshWithAccolades() {
+  await runAccoladeEngine({ wait: true });
+  refresh();
 }
 
 function readSubject(formData: FormData) {
@@ -59,7 +66,7 @@ export async function deleteSubject(formData: FormData) {
 
   const paths = (papers ?? []).map((p) => p.file_path as string);
   if (paths.length) await supabase.storage.from(BUCKET).remove(paths);
-  refresh();
+  await refreshWithAccolades();
 }
 
 // ---------------- Papers (PDFs) ----------------
@@ -77,6 +84,7 @@ export async function createPaper(input: {
   path: string;
   fileName: string;
   size: number;
+  kind?: "question_paper" | "study_material";
 }): Promise<ActionState> {
   await requireAdmin();
   const title = input.title.trim();
@@ -90,9 +98,10 @@ export async function createPaper(input: {
     file_path: input.path,
     file_name: input.fileName.slice(0, 255),
     file_size: Math.max(0, Math.floor(input.size)),
+    kind: input.kind === "study_material" ? "study_material" : "question_paper",
   });
   if (error) return { error: `Could not save paper: ${error.message}` };
-  refresh();
+  await refreshWithAccolades();
   return { success: `“${title}” uploaded.` };
 }
 
@@ -152,5 +161,15 @@ export async function deletePaper(formData: FormData) {
   const { error } = await supabase.from("papers").delete().eq("id", id);
   if (error) throw new Error(`Could not delete paper: ${error.message}`);
   await supabase.storage.from(BUCKET).remove([paper.file_path]);
-  refresh();
+  await refreshWithAccolades();
+}
+
+export async function setPaperKind(formData: FormData) {
+  await requireAdmin();
+  const id = String(formData.get("id") ?? "");
+  const kind = formData.get("kind") === "study_material" ? "study_material" : "question_paper";
+  const supabase = await createClient();
+  const { error } = await supabase.from("papers").update({ kind }).eq("id", id);
+  if (error) throw new Error(`Could not change the type: ${error.message}`);
+  await refreshWithAccolades();
 }

@@ -30,6 +30,7 @@ export function PaperUploader({ subjectId }: { subjectId: string }) {
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
   const [title, setTitle] = useState("");
+  const [kind, setKind] = useState<"question_paper" | "study_material">("question_paper");
   const [busy, setBusy] = useState(false);
   const [state, setState] = useState<ActionState>(null);
 
@@ -49,7 +50,7 @@ export function PaperUploader({ subjectId }: { subjectId: string }) {
       return setState({ error: `Upload failed: ${error.message}` });
     }
 
-    const result = await createPaper({ subjectId, title: finalTitle, path, fileName: file.name, size: file.size });
+    const result = await createPaper({ subjectId, title: finalTitle, path, fileName: file.name, size: file.size, kind });
     if (result?.error) await supabase.storage.from("papers").remove([path]);
 
     setBusy(false);
@@ -78,6 +79,28 @@ export function PaperUploader({ subjectId }: { subjectId: string }) {
         />
         <p className="mt-1.5 text-xs text-ink-500">Leave empty to use the file name.</p>
       </div>
+      <fieldset>
+        <legend className="label">Type</legend>
+        <div className="grid grid-cols-2 gap-2">
+          {(
+            [
+              ["question_paper", "Question paper"],
+              ["study_material", "Study material"],
+            ] as const
+          ).map(([value, label]) => (
+            <label
+              key={value}
+              className={`cursor-pointer rounded-xl border px-3 py-2 text-center text-sm font-medium transition ${
+                kind === value ? "border-gold-500 bg-gold-200/30 ring-2 ring-gold-300" : "border-ink-200 hover:border-ink-300"
+              }`}
+            >
+              <input type="radio" name="kind" value={value} checked={kind === value} onChange={() => setKind(value)} className="sr-only" />
+              {label}
+            </label>
+          ))}
+        </div>
+        <p className="mt-1.5 text-xs text-ink-500">Used by accolades (e.g. counting question papers vs study materials).</p>
+      </fieldset>
       <div>
         <label htmlFor="paper-file" className="label">
           PDF file <span className="font-normal text-ink-400">(max 50 MB)</span>

@@ -7,6 +7,7 @@ import { percent } from "@/lib/format";
 import type { PaperStat } from "@/lib/types";
 import { loadLeaderboard } from "@/lib/leaderboard";
 import { Leaderboard } from "@/components/leaderboard";
+import { heldOnly, loadAccoladeBoard } from "@/lib/accolades/display";
 
 export const metadata: Metadata = { title: "Admin overview" };
 
@@ -16,13 +17,14 @@ export default async function AdminOverviewPage() {
   const { profile } = await requireAdmin();
   const supabase = await createClient();
 
-  const [students, pending, { data: subjectRows }, { data: paperRows }, { data: statRows }, leaderboard] = await Promise.all([
+  const [students, pending, { data: subjectRows }, { data: paperRows }, { data: statRows }, leaderboard, board] = await Promise.all([
     supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "student").eq("status", "active"),
     supabase.from("applications").select("id", { count: "exact", head: true }).eq("status", "pending"),
     supabase.from("subjects").select("id, name").order("name"),
     supabase.from("papers").select("id, title, subject_id, subjects(name)"),
     supabase.rpc("get_paper_stats"),
     loadLeaderboard(),
+    loadAccoladeBoard(),
   ]);
 
   const studentCount = students.count ?? 0;
@@ -108,7 +110,7 @@ export default async function AdminOverviewPage() {
         </dl>
       </section>
 
-      <Leaderboard rows={leaderboard.rows} recent={leaderboard.recent} totalPapers={papers.length} />
+      <Leaderboard rows={leaderboard.rows} recent={leaderboard.recent} totalPapers={papers.length} accolades={heldOnly(board)} />
 
       <section className="grid gap-6 lg:grid-cols-2">
         <RankedList title="Most viewed papers" rows={mostViewed.map((r) => ({ id: r.id, title: r.title, subject: r.subjects?.name ?? "", value: r.viewed }))} unit="viewed" max={studentCount} tone="gold" />

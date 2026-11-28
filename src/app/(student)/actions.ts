@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireStudent } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { runAccoladeEngine } from "@/lib/accolades/engine";
 
 /**
  * Students update ONLY their own progress: the server verifies the student and
@@ -24,5 +25,6 @@ export async function setPaperProgress(formData: FormData) {
     .update({ status, completed_at: status === "completed" ? new Date().toISOString() : null })
     .eq("student_id", user.id)
     .eq("paper_id", paperId);
+  await runAccoladeEngine({ wait: true });
   revalidatePath("/", "layout");
 }

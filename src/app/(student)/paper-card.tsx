@@ -31,6 +31,9 @@ export function PaperCard({
           <p className="font-semibold">{paper.title}</p>
           <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5">
             <ProgressBadge status={paper.status} />
+            <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ${paper.kind === "study_material" ? "bg-sky-50 text-sky-800 ring-sky-200" : "bg-ink-100 text-ink-700 ring-ink-200"}`}>
+              {paper.kind === "study_material" ? "Study material" : "Question paper"}
+            </span>
             <span className="text-xs text-ink-500">{formatBytes(paper.file_size)}</span>
           </div>
           <p className="mt-2 text-xs text-ink-600">

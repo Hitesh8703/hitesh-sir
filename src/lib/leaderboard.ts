@@ -1,5 +1,6 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { rankStudents } from "@/lib/ranking";
 
 export type LeaderboardRow = { id: string; name: string; viewed: number; completed: number };
 export type RecentCompletion = { studentName: string; paperTitle: string; subjectName: string; completedAt: string };
@@ -49,31 +50,11 @@ export async function loadLeaderboard() {
   const students = (studentRows ?? []) as { id: string; full_name: string }[];
   const names = new Map(students.map((s) => [s.id, s.full_name || "Student"]));
 
-  const viewed = new Map<string, number>();
-  const completed = new Map<string, number>();
-  const lastActivity = new Map<string, string>(); // for ties: whoever reached their numbers first
-  for (const p of progress) {
-    if (!names.has(p.student_id)) continue; // suspended or removed students
-    viewed.set(p.student_id, (viewed.get(p.student_id) ?? 0) + 1);
-    if (p.status === "completed") completed.set(p.student_id, (completed.get(p.student_id) ?? 0) + 1);
-    const prev = lastActivity.get(p.student_id);
-    if (!prev || p.updated_at > prev) lastActivity.set(p.student_id, p.updated_at);
-  }
-
-  const rows: LeaderboardRow[] = students
-    .map((s) => ({
-      id: s.id,
-      name: names.get(s.id)!,
-      viewed: viewed.get(s.id) ?? 0,
-      completed: completed.get(s.id) ?? 0,
-    }))
-    .sort(
-      (a, b) =>
-        b.completed - a.completed ||
-        b.viewed - a.viewed ||
-        (lastActivity.get(a.id) ?? "￿").localeCompare(lastActivity.get(b.id) ?? "￿") ||
-        a.name.localeCompare(b.name),
-    );
+  // Same ranking rule as before, now shared with the accolade engine.
+  const rows: LeaderboardRow[] = rankStudents(
+    students.map((s) => ({ id: s.id, name: names.get(s.id)! })),
+    progress,
+  ).map(({ id, name, viewed, completed }) => ({ id, name, viewed, completed }));
 
   const recent: RecentCompletion[] = progress
     .filter((p) => p.status === "completed" && p.completed_at && p.papers && names.has(p.student_id))

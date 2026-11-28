@@ -36,6 +36,7 @@ export type Paper = {
   file_path: string;
   file_name: string;
   file_size: number;
+  kind: "question_paper" | "study_material";
   created_at: string;
   updated_at: string;
 };

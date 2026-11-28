@@ -1,4 +1,7 @@
+import Link from "next/link";
 import type { LeaderboardRow, RecentCompletion } from "@/lib/leaderboard";
+import type { AccoladeCard } from "@/lib/accolades/types";
+import { AccoladeStrip } from "@/components/accolades";
 
 const MEDALS = ["🥇", "🥈", "🥉"];
 
@@ -18,11 +21,14 @@ export function Leaderboard({
   recent,
   totalPapers,
   currentUserId,
+  accolades = {},
 }: {
   rows: LeaderboardRow[];
   recent: RecentCompletion[];
   totalPapers: number;
   currentUserId?: string;
+  /** Accolades each student currently holds (shown as small circles under the name). */
+  accolades?: Record<string, AccoladeCard[]>;
 }) {
   return (
     <section className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
@@ -48,19 +54,24 @@ export function Leaderboard({
                 return (
                   <li
                     key={r.id}
-                    className={`flex items-center gap-3 rounded-xl px-3 py-2 ${me ? "bg-gold-200/40 ring-1 ring-gold-300" : ""}`}
+                    className={`flex items-start gap-3 rounded-xl px-3 py-2 ${me ? "bg-gold-200/40 ring-1 ring-gold-300" : ""}`}
                   >
                     <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-ink-100 text-sm font-semibold text-ink-700">
                       {medal ?? i + 1}
                     </span>
-                    <span className="min-w-0 flex-1 truncate font-medium">
-                      {r.name}
-                      {me && <span className="ml-1.5 text-xs font-semibold text-gold-700">(you)</span>}
-                    </span>
-                    <span className="w-16 shrink-0 text-right font-display text-lg font-semibold text-amber-700 sm:w-20">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate pt-1 font-medium">
+                        <Link href={`/accolades?student=${r.id}`} className="hover:text-gold-700 hover:underline" title={`See ${r.name}'s accolades`}>
+                          {r.name}
+                        </Link>
+                        {me && <span className="ml-1.5 text-xs font-semibold text-gold-700">(you)</span>}
+                      </p>
+                      <AccoladeStrip cards={accolades[r.id] ?? []} studentName={r.name} size={28} />
+                    </div>
+                    <span className="w-16 shrink-0 pt-0.5 text-right font-display text-lg font-semibold text-amber-700 sm:w-20">
                       {r.viewed}
                     </span>
-                    <span className="w-16 shrink-0 text-right font-display text-lg font-semibold text-emerald-700 sm:w-20">
+                    <span className="w-16 shrink-0 pt-0.5 text-right font-display text-lg font-semibold text-emerald-700 sm:w-20">
                       {r.completed}
                     </span>
                   </li>

@@ -128,6 +128,20 @@ Do these in order and tick them off:
    GitHub and importing it into Vercel, including adding each setting from
    `.env.local` under **Vercel → Project → Settings → Environment Variables**.
 
+## Step 10 — Accolades (achievements)
+
+1. Supabase → **SQL Editor** → **+ New query** → paste all of `supabase/accolades.sql` → **Run**.
+   It only adds tables and rules; no student data is changed.
+2. In admin → **Subjects & PDFs**, check each PDF is marked *Question paper* or *Study material*.
+3. Admin → **Accolades** → **Initialise accolades** (one time). It awards everything students
+   have already earned from their existing history. Safe to run again.
+
+How it works: 32 accolades are checked automatically after every view, completion, upload,
+delete and admin change, plus once a day after midnight (India time) for streaks. Permanent
+accolades are kept forever; dynamic ones (ranks, streaks, the two funny ones) come and go.
+Students can only *read* accolades — only the server awards them. Artwork lives in
+`public/accolades/` and can be regenerated with `node scripts/accolade-art.mjs`.
+
 ---
 
 ### Security summary
@@ -141,5 +155,7 @@ Do these in order and tick them off:
 | Applications can't create accounts | The public form only inserts a *pending* row, via server code |
 | Row Level Security | Enabled on every table; students only see/edit their own progress |
 | Private PDFs | Private storage bucket; students get 10-minute signed links after a check |
+| Progress can't be faked | Students can't write progress directly; the server writes it and the database stamps every time |
+| Accolades | Read-only for students; awarded only by server code under a lock (no duplicates) |
 | Admin routes protected | Proxy + server check on every admin page and every admin action |
 | Secret keys hidden | Secret keys are only read in `server-only` files, never sent to browsers |

@@ -7,7 +7,7 @@ import { EmptyState, PageHeader } from "@/components/ui";
 import { SubmitButton } from "@/components/form-bits";
 import { formatBytes, formatDate } from "@/lib/format";
 import type { Paper, PaperStat, Subject } from "@/lib/types";
-import { deletePaper } from "../actions";
+import { deletePaper, setPaperKind } from "../actions";
 import { PaperUploader, RenamePaperForm, ReplaceFileButton } from "./paper-tools";
 
 export const metadata: Metadata = { title: "Manage PDFs" };
@@ -27,7 +27,7 @@ export default async function AdminSubjectPage({ params }: { params: Promise<{ i
   const [{ data: paperRows }, { data: statRows }] = await Promise.all([
     supabase
       .from("papers")
-      .select("id, subject_id, title, file_path, file_name, file_size, created_at, updated_at")
+      .select("id, subject_id, title, file_path, file_name, file_size, kind, created_at, updated_at")
       .eq("subject_id", id)
       .order("created_at", { ascending: false }),
     supabase.rpc("get_paper_stats"),
@@ -57,7 +57,16 @@ export default async function AdminSubjectPage({ params }: { params: Promise<{ i
                         PDF
                       </span>
                       <div className="min-w-0 flex-1">
-                        <p className="font-semibold">{p.title}</p>
+                        <p className="font-semibold">
+                          {p.title}{" "}
+                          <span
+                            className={`ml-1 rounded-full px-2 py-0.5 align-middle text-[11px] font-semibold ring-1 ${
+                              p.kind === "study_material" ? "bg-sky-50 text-sky-800 ring-sky-200" : "bg-ink-100 text-ink-700 ring-ink-200"
+                            }`}
+                          >
+                            {p.kind === "study_material" ? "Study material" : "Question paper"}
+                          </span>
+                        </p>
                         <p className="truncate text-xs text-ink-500">
                           {p.file_name} · {formatBytes(p.file_size)} · updated {formatDate(p.updated_at)}
                         </p>
@@ -72,6 +81,13 @@ export default async function AdminSubjectPage({ params }: { params: Promise<{ i
                       </a>
                       <RenamePaperForm id={p.id} title={p.title} />
                       <ReplaceFileButton paperId={p.id} subjectId={subject.id} />
+                      <form action={setPaperKind}>
+                        <input type="hidden" name="id" value={p.id} />
+                        <input type="hidden" name="kind" value={p.kind === "study_material" ? "question_paper" : "study_material"} />
+                        <SubmitButton className="btn btn-outline btn-sm" pendingText="Saving…">
+                          {p.kind === "study_material" ? "Mark as question paper" : "Mark as study material"}
+                        </SubmitButton>
+                      </form>
                       <form action={deletePaper}>
                         <input type="hidden" name="id" value={p.id} />
                         <SubmitButton

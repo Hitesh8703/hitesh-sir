@@ -7,6 +7,7 @@ import { loadStudentData } from "../data";
 import { PaperCard } from "../paper-card";
 import { loadLeaderboard } from "@/lib/leaderboard";
 import { Leaderboard } from "@/components/leaderboard";
+import { heldOnly, loadAccoladeBoard } from "@/lib/accolades/display";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -18,9 +19,10 @@ export default async function DashboardPage({
   const { user, profile } = await requireStudent();
   const { q = "" } = await searchParams;
   const query = q.trim().toLowerCase();
-  const [{ subjects, allPapers, summary }, leaderboard] = await Promise.all([
+  const [{ subjects, allPapers, summary }, leaderboard, board] = await Promise.all([
     loadStudentData(user.id),
     loadLeaderboard(),
+    loadAccoladeBoard(),
   ]);
   const classmates = Math.max(0, summary.students - 1);
 
@@ -92,7 +94,13 @@ export default async function DashboardPage({
             <ProgressBar value={myRate} tone="green" />
           </section>
 
-          <Leaderboard rows={leaderboard.rows} recent={leaderboard.recent} totalPapers={summary.total} currentUserId={user.id} />
+          <Leaderboard
+            rows={leaderboard.rows}
+            recent={leaderboard.recent}
+            totalPapers={summary.total}
+            currentUserId={user.id}
+            accolades={heldOnly(board)}
+          />
 
           {continueWith.length > 0 && (
             <section className="space-y-4">
