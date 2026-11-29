@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { FormAlert, SubmitButton } from "@/components/form-bits";
-import { awardHiddenGem, recheckNow, runBackfill } from "./actions";
+import { awardHiddenGem, changeDeadline, recheckNow, runBackfill } from "./actions";
 
 export function EngineButtons({ initialized }: { initialized: boolean }) {
   const [backfillState, backfill] = useActionState(runBackfill, null);
@@ -55,6 +55,34 @@ export function HiddenGemForm({ students }: { students: { id: string; name: stri
       <FormAlert state={state} />
       <SubmitButton className="btn btn-primary" pendingText="Awarding…">
         Award The Hidden Gem
+      </SubmitButton>
+    </form>
+  );
+}
+
+export function DeadlineForm({ accoladeId, expired, term }: { accoladeId: string; expired: boolean; term: string }) {
+  const [state, action] = useActionState(changeDeadline, null);
+  return (
+    <form action={action} className="mt-3 space-y-2 rounded-xl border border-ink-200 bg-paper p-3">
+      <input type="hidden" name="accoladeId" value={accoladeId} />
+      <p className="text-xs font-semibold text-ink-700">{expired ? "Start a new term (the passed deadline stays closed)" : "Change this deadline"}</p>
+      <div className="grid gap-2 sm:grid-cols-2">
+        <label className="text-xs text-ink-600">
+          New deadline (India time)
+          <input type="datetime-local" name="deadline" required className="input mt-1 h-9 py-1 text-sm" />
+        </label>
+        <label className="text-xs text-ink-600">
+          Term {expired ? "(new name required)" : "(optional)"}
+          <input name="term" required={expired} maxLength={80} placeholder={expired ? "e.g. Term 2 · 2027" : term} className="input mt-1 h-9 py-1 text-sm" />
+        </label>
+      </div>
+      <label className="block text-xs text-ink-600">
+        Reason (recorded)
+        <input name="reason" required maxLength={300} placeholder="e.g. Exam rescheduled by the university" className="input mt-1 h-9 py-1 text-sm" />
+      </label>
+      <FormAlert state={state} />
+      <SubmitButton className="btn btn-outline btn-sm" pendingText="Saving…" confirmMessage="Save this deadline change? It is recorded permanently in the audit log.">
+        {expired ? "Start new term" : "Save new deadline"}
       </SubmitButton>
     </form>
   );

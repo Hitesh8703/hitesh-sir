@@ -25,6 +25,22 @@ export function VisitBeacon({ token, target }: { token?: string; target: string 
   return null;
 }
 
+/** "Closes 7 Dec, 12:00 pm" in India time. */
+function shortWhen(iso: string) {
+  return new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+}
+
+/** "3 days 4 hours left" (time left until the deadline). */
+function timeLeft(iso: string) {
+  const ms = Date.parse(iso) - Date.now();
+  if (ms <= 0) return "deadline passed";
+  const h = Math.floor(ms / 3600_000);
+  const d = Math.floor(h / 24);
+  if (d >= 1) return `${d} day${d === 1 ? "" : "s"} ${h % 24} h left`;
+  const m = Math.floor((ms % 3600_000) / 60_000);
+  return h >= 1 ? `${h} h ${m} min left` : `${m} min left`;
+}
+
 /** Small round accolade image. */
 export function AccoladeArt({ card, size, dim = false }: { card: AccoladeCard; size: number; dim?: boolean }) {
   return (
@@ -105,6 +121,34 @@ export function AccoladeDialog({
               <p className="eyebrow">How to unlock</p>
               <p className="mt-1 text-ink-800">{card.criteria}</p>
             </div>
+
+            {card.deadline && (
+              <div
+                className={`rounded-2xl p-4 ring-1 ${
+                  card.closed && !card.everEarned ? "bg-red-50 ring-red-200" : card.closed ? "bg-ink-100/60 ring-ink-200" : "bg-gold-200/30 ring-gold-300"
+                }`}
+              >
+                <p className="font-semibold">
+                  {card.closed ? "Deadline passed" : "Earn it before the exam deadline"}: {formatWhen(card.deadline)} IST
+                </p>
+                {card.closed && !card.everEarned ? (
+                  <p className="mt-1 text-red-800">Opportunity closed – subject examination deadline passed.</p>
+                ) : !card.closed && !card.everEarned && card.progress ? (
+                  <>
+                    <p className="mt-1 text-ink-700">
+                      {studentName === "You" ? "Your" : `${studentName}'s`} progress: {card.progress.done}/{card.progress.total} eligible PDFs completed
+                      {" · "}
+                      {timeLeft(card.deadline)}
+                    </p>
+                    <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-white">
+                      <div className="h-full rounded-full bg-gold-500" style={{ width: `${card.progress.total ? (card.progress.done / card.progress.total) * 100 : 0}%` }} />
+                    </div>
+                  </>
+                ) : (
+                  <p className="mt-1 text-ink-700">Earned before the deadline — kept permanently.</p>
+                )}
+              </div>
+            )}
 
             <div
               className={`rounded-2xl p-4 ring-1 ${
@@ -215,9 +259,10 @@ export function AccoladeCollection({
   const [open, setOpen] = useState<AccoladeCard | null>(null);
   const held = cards.filter((c) => c.held);
   const before = cards.filter((c) => !c.held && c.everEarned);
-  const locked = cards.filter((c) => !c.everEarned);
+  const locked = cards.filter((c) => !c.everEarned && !c.closed);
+  const closed = cards.filter((c) => !c.everEarned && c.closed);
 
-  const grid = (list: AccoladeCard[], state: "held" | "before" | "locked") => (
+  const grid = (list: AccoladeCard[], state: "held" | "before" | "locked" | "closed") => (
     <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
       {list.map((c) => (
         <li key={c.id}>
@@ -230,10 +275,16 @@ export function AccoladeCollection({
             className="group flex h-full w-full flex-col items-center gap-2 rounded-2xl border border-ink-200 bg-white p-3 text-center transition hover:-translate-y-0.5 hover:border-gold-400 focus-visible:outline-2 focus-visible:outline-gold-500"
           >
             <span className="transition group-hover:scale-105">
-              <AccoladeArt card={c} size={72} dim={state === "locked"} />
+              <AccoladeArt card={c} size={72} dim={state === "locked" || state === "closed"} />
             </span>
-            <span className={`text-xs font-semibold leading-tight ${state === "locked" ? "text-ink-400" : ""}`}>{c.name}</span>
+            <span className={`text-xs font-semibold leading-tight ${state === "locked" || state === "closed" ? "text-ink-400" : ""}`}>{c.name}</span>
             {state === "before" && <span className="text-[10px] font-medium text-amber-700">Not currently held</span>}
+            {state === "locked" && c.deadline && (
+              <span className="rounded-full bg-gold-200/50 px-2 py-0.5 text-[10px] font-semibold text-gold-700">
+                {c.progress ? `${c.progress.done}/${c.progress.total} · ` : ""}closes {shortWhen(c.deadline)}
+              </span>
+            )}
+            {state === "closed" && <span className="text-[10px] font-semibold text-red-700">Opportunity closed</span>}
           </button>
         </li>
       ))}
@@ -262,6 +313,15 @@ export function AccoladeCollection({
         </h2>
         {locked.length ? grid(locked, "locked") : <p className="text-sm text-ink-600">Every accolade unlocked. Legendary.</p>}
       </section>
+      {closed.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="font-display text-xl font-semibold">
+            Closed <span className="text-base font-normal text-ink-500">({closed.length})</span>
+          </h2>
+          <p className="text-sm text-ink-600">The subject&apos;s examination deadline has passed, so these can no longer be earned this term.</p>
+          {grid(closed, "closed")}
+        </section>
+      )}
       <AccoladeDialog card={open} studentName={studentName} onClose={() => setOpen(null)} />
     </div>
   );

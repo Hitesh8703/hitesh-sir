@@ -6,9 +6,9 @@ import { EmptyState, PageHeader, StatCard } from "@/components/ui";
 import { SubmitButton } from "@/components/form-bits";
 import { RARITY_STYLE, formatWhen, type Rarity } from "@/lib/accolades/types";
 import { SUBJECT_ACCOLADES } from "@/lib/accolades/evaluate";
-import type { AccoladeDef } from "@/lib/accolades/engine";
+import { loadDeadlineData, type AccoladeDef } from "@/lib/accolades/engine";
 import { revokeHiddenGem, setAccoladeEnabled, setSubjectLink } from "./actions";
-import { EngineButtons, HiddenGemForm } from "./forms";
+import { DeadlineForm, EngineButtons, HiddenGemForm } from "./forms";
 
 export const metadata: Metadata = { title: "Accolades" };
 export const maxDuration = 60;
@@ -47,6 +47,16 @@ export default async function AdminAccoladesPage() {
   const everCount = (id: string) => holders.filter((h) => h.accolade_id === id && activeIds.has(h.student_id)).length;
   const gemHolders = holders.filter((h) => h.accolade_id === "hidden-gem" && h.is_active && activeIds.has(h.student_id));
   const totalHeld = holders.filter((h) => h.is_active && activeIds.has(h.student_id)).length;
+  const { rows: deadlineRows } = await loadDeadlineData(db);
+  const { data: auditRows } = await db
+    .from("accolade_deadline_audit")
+    .select("id, accolade_id, action, old_term, new_term, old_deadline, new_deadline, reason, created_at")
+    .order("id", { ascending: false })
+    .limit(50);
+  const deadlineAudit = (auditRows ?? []) as {
+    id: number; accolade_id: string; action: string; old_term: string | null; new_term: string;
+    old_deadline: string | null; new_deadline: string; reason: string | null; created_at: string;
+  }[];
 
   return (
     <div className="space-y-10">
@@ -109,6 +119,66 @@ export default async function AdminAccoladesPage() {
             </ul>
           )}
         </div>
+      </section>
+
+      <section className="space-y-4">
+        <div>
+          <h2 className="font-display text-xl font-semibold">Subject mastery deadlines</h2>
+          <p className="text-sm text-ink-600">
+            Each subject accolade can only be earned with completions recorded before its exam deadline (India time). The PDFs
+            required are frozen at the deadline. Earned accolades are kept forever.
+          </p>
+        </div>
+        {deadlineRows.length === 0 ? (
+          <EmptyState title="Deadlines not set up">Run <code>supabase/accolades-3.sql</code> in Supabase to add this term&apos;s deadlines.</EmptyState>
+        ) : (
+          <ul className="grid gap-3 lg:grid-cols-2">
+            {SUBJECT_ACCOLADES.map((id) => {
+              const d = deadlineRows.find((r) => r.accolade_id === id);
+              const def = defs.find((x) => x.id === id);
+              const expired = !!d?.closed;
+              return (
+                <li key={id} className="card p-4 text-sm">
+                  <div className="flex items-start gap-3">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- local SVG artwork */}
+                    <img src={def?.artwork ?? ""} alt="" width={44} height={44} className="size-11 rounded-full" />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="font-semibold">{def?.name}</p>
+                        <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${expired ? "bg-red-50 text-red-800" : "bg-emerald-50 text-emerald-800"}`}>
+                          {d ? (expired ? "Closed" : "Open") : "No deadline"}
+                        </span>
+                      </div>
+                      {d && (
+                        <p className="mt-0.5 text-ink-600">
+                          {d.term} · deadline <strong className="text-ink-900">{formatWhen(d.deadline)} IST</strong>
+                        </p>
+                      )}
+                      <p className="text-xs text-ink-500">Earned by {everCount(id)} student{everCount(id) === 1 ? "" : "s"}</p>
+                    </div>
+                  </div>
+                  <DeadlineForm accoladeId={id} expired={expired} term={d?.term ?? "Current term"} />
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {deadlineAudit.length > 0 && (
+          <details className="card p-4 text-sm">
+            <summary className="cursor-pointer font-semibold">Deadline change history ({deadlineAudit.length})</summary>
+            <ul className="mt-3 space-y-2">
+              {deadlineAudit.map((a) => (
+                <li key={a.id} className="border-t border-ink-100 pt-2">
+                  <span className="text-ink-500">{formatWhen(a.created_at)}</span> · <strong>{accName.get(a.accolade_id) ?? a.accolade_id}</strong> ·{" "}
+                  {a.action === "created" ? "set" : a.action === "new_term" ? "new term" : "changed"}:{" "}
+                  {a.old_deadline ? `${formatWhen(a.old_deadline)} (${a.old_term}) → ` : ""}
+                  {formatWhen(a.new_deadline)} ({a.new_term})
+                  {a.reason && <span className="text-ink-600"> — {a.reason}</span>}
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
       </section>
 
       <section className="space-y-4">

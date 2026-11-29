@@ -78,8 +78,7 @@ export async function loadEngineData(db: Db = createAdminClient()) {
       db.from("papers").select("id, subject_id, kind").order("id").range(f, t)),
     fetchAll<EvalInput["progress"][number]>((f, t) =>
       db.from("paper_progress").select("student_id, paper_id, status, updated_at").order("student_id").order("paper_id").range(f, t)),
-    fetchAll<EvalInput["completions"][number]>((f, t) =>
-      db.from("paper_completion_events").select("id, student_id, paper_id, completed_at").order("id").range(f, t)),
+    loadCompletions(db),
     loadDefs(db),
     fetchAll<StudentAccoladeRow>((f, t) =>
       db.from("student_accolades").select("student_id, accolade_id, is_active, first_earned_at, last_earned_at, times_earned, last_revoked_at, revoke_reason, retroactive, achieved_at, note").order("student_id").order("accolade_id").range(f, t)),
@@ -90,6 +89,7 @@ export async function loadEngineData(db: Db = createAdminClient()) {
   const subjectOf = Object.fromEntries(
     SUBJECT_ACCOLADES.map((a) => [a, defs.find((d) => d.id === a)?.subject_id ?? null]),
   ) as Record<SubjectAccoladeId, string | null>;
+  const { deadlines, publications } = await loadDeadlineData(db);
   const everEarned = new Map<string, Set<string>>();
   const activeNow = new Map<string, Set<string>>();
   for (const r of rows) {
@@ -112,8 +112,41 @@ export async function loadEngineData(db: Db = createAdminClient()) {
     everEarned,
     activeNow,
     comebackArmed: new Map(states.map((s) => [s.student_id, s.comeback_armed])),
+    deadlines,
+    publications,
   };
   return { input, defs, rows };
+}
+
+/** Completion history; works before and after the 'event' column exists (accolades-3.sql). */
+async function loadCompletions(db: Db): Promise<EvalInput["completions"]> {
+  try {
+    return await fetchAll<EvalInput["completions"][number]>((f, t) =>
+      db.from("paper_completion_events").select("id, student_id, paper_id, completed_at, event").order("id").range(f, t));
+  } catch {
+    return fetchAll<EvalInput["completions"][number]>((f, t) =>
+      db.from("paper_completion_events").select("id, student_id, paper_id, completed_at").order("id").range(f, t));
+  }
+}
+
+export type DeadlineRow = { id: number; accolade_id: string; term: string; deadline: string; created_at: string; closed?: boolean };
+
+/** Active subject-mastery deadlines and the PDF publication log (empty before accolades-3.sql). */
+export async function loadDeadlineData(db: Db = createAdminClient()) {
+  try {
+    const [rows, publications] = await Promise.all([
+      fetchAll<DeadlineRow>((f, t) =>
+        db.from("accolade_deadlines").select("id, accolade_id, term, deadline, created_at").is("superseded_at", null).order("id").range(f, t)),
+      fetchAll<NonNullable<EvalInput["publications"]>[number]>((f, t) =>
+        db.from("paper_publications").select("paper_id, subject_id, published_at, deleted_at").order("paper_id").range(f, t)),
+    ]);
+    const deadlines = Object.fromEntries(rows.map((r) => [r.accolade_id, r.deadline])) as EvalInput["deadlines"];
+    const now = Date.now();
+    for (const r of rows) r.closed = Date.parse(r.deadline) <= now; // closed at or after the deadline
+    return { deadlines, publications: publications as EvalInput["publications"], rows };
+  } catch {
+    return { deadlines: undefined, publications: undefined, rows: [] as DeadlineRow[] };
+  }
 }
 
 /** One evaluation pass: compares eligibility with what is stored and fixes any difference. */

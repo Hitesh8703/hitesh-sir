@@ -21,7 +21,11 @@ export type EvalInput = {
   papers: { id: string; subject_id: string; kind: PaperKind }[]; // every available PDF
   progress: { student_id: string; paper_id: string; status: "in_progress" | "completed"; updated_at: string }[];
   /** Completion log (database-stamped, append-only); id order = order recorded by the server. */
-  completions: { id: number; student_id: string; paper_id: string; completed_at: string }[];
+  completions: { id: number; student_id: string; paper_id: string; completed_at: string; event?: "completed" | "uncompleted" }[];
+  /** Subject-mastery deadlines (ISO time) for the current term; null/missing = no deadline. */
+  deadlines?: Partial<Record<SubjectAccoladeId, string | null>>;
+  /** When each PDF was published / deleted (survives deletion). Missing = use current PDFs. */
+  publications?: { paper_id: string; subject_id: string; published_at: string; deleted_at: string | null }[];
   /** Subject linked to each subject accolade (null if not linked). */
   subjectOf: Record<SubjectAccoladeId, string | null>;
   /** Accolade types each student has EVER earned (for Five-Star and Collector). */
@@ -46,6 +50,8 @@ export type StudentEval = {
     viewedAll: number; completedAll: number; streak: number; bestStreak: number;
   };
   comebackArmed: boolean;
+  /** Subject mastery: progress towards the frozen resource set, and the deadline. */
+  subjectProgress: Record<string, { done: number; total: number; deadline: string | null; closed: boolean }>;
 };
 
 const TZ_OFFSET_MS = 5.5 * 3600 * 1000; // India Standard Time (UTC+5:30, no daylight saving)
@@ -89,8 +95,9 @@ export function evaluateAccolades(input: EvalInput): { ranked: RankedStudent[]; 
   // and the first student ever recorded completing each paper.
   const firstByStudentPaper = new Map<string, { id: number; completed_at: string }>();
   const firstByPaper = new Map<string, { id: number; student_id: string; completed_at: string }>();
-  for (const c of [...input.completions].sort((a, b) => a.id - b.id)) {
-    if (!paperById.has(c.paper_id)) continue;
+  const completionsInOrder = [...input.completions].sort((a, b) => a.id - b.id);
+  for (const c of completionsInOrder) {
+    if ((c.event ?? "completed") !== "completed" || !paperById.has(c.paper_id)) continue;
     const key = `${c.student_id}|${c.paper_id}`;
     if (!firstByStudentPaper.has(key)) firstByStudentPaper.set(key, { id: c.id, completed_at: c.completed_at });
     if (!firstByPaper.has(c.paper_id)) firstByPaper.set(c.paper_id, { id: c.id, student_id: c.student_id, completed_at: c.completed_at });
@@ -143,12 +150,53 @@ export function evaluateAccolades(input: EvalInput): { ranked: RankedStudent[]; 
       if (at) achievedAt[id] = at;
     };
 
-    // ---- Subject mastery (permanent)
+    // ---- Subject mastery (permanent, with an exam deadline)
+    // The requirement: every PDF of the subject completed. With a deadline D:
+    //  - the resource set is frozen at D: PDFs published before D and not deleted before D
+    //    (later uploads never add requirements; later deletions never remove any);
+    //  - completion state is read from the database-stamped history at min(now, D), so only
+    //    completions recorded strictly BEFORE D count (at or after D is too late).
+    const nowMs = input.now.getTime();
+    const subjectProgress: StudentEval["subjectProgress"] = {};
     for (const acc of SUBJECT_ACCOLADES) {
       const subj = input.subjectOf[acc];
       if (!subj) continue;
-      const inSubject = input.papers.filter((p) => p.subject_id === subj);
-      if (inSubject.length > 0 && inSubject.every((p) => doneIds.has(p.id))) give(acc, `All ${inSubject.length} PDFs completed`);
+      const deadline = input.deadlines?.[acc] ?? null;
+      const D = deadline ? Date.parse(deadline) : null;
+      const closed = D !== null && nowMs >= D;
+      if (D === null || !input.publications) {
+        // No deadline configured: the original rule (current PDFs, current status).
+        const inSubject = input.papers.filter((p) => p.subject_id === subj);
+        const done = inSubject.filter((p) => doneIds.has(p.id)).length;
+        subjectProgress[acc] = { done, total: inSubject.length, deadline, closed: false };
+        if (inSubject.length > 0 && done === inSubject.length) give(acc, `All ${inSubject.length} PDFs completed`);
+        continue;
+      }
+      const cut = Math.min(nowMs, D);
+      const set = input.publications.filter(
+        (p) => p.subject_id === subj && Date.parse(p.published_at) < cut && (!p.deleted_at || Date.parse(p.deleted_at) >= cut),
+      );
+      let done = 0;
+      let lastAt = "";
+      for (const pub of set) {
+        // Latest recorded event for this student and PDF before the cut-off.
+        let state: { event: string; at: string } | null = null;
+        for (const c of completionsInOrder) {
+          if (c.student_id !== s.id || c.paper_id !== pub.paper_id) continue;
+          if (Date.parse(c.completed_at) >= cut) continue;
+          state = { event: c.event ?? "completed", at: c.completed_at };
+        }
+        if (state?.event === "completed") {
+          done++;
+          if (state.at > lastAt) lastAt = state.at;
+        }
+      }
+      subjectProgress[acc] = { done, total: set.length, deadline, closed };
+      if (set.length > 0 && done === set.length) give(acc, `All ${set.length} PDFs completed before the deadline`, lastAt || undefined);
+      else
+        notHeldReason[acc] = closed
+          ? "Opportunity closed – subject examination deadline passed."
+          : `${done}/${set.length} eligible PDFs completed`;
     }
 
     // ---- Completion milestones (permanent). Achievement time = when the Nth paper was completed.
@@ -288,6 +336,7 @@ export function evaluateAccolades(input: EvalInput): { ranked: RankedStudent[]; 
         viewedAll: viewedIds.size, completedAll: totalDone, streak, bestStreak: best,
       },
       comebackArmed: armed,
+      subjectProgress,
     });
   }
 

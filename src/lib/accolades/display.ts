@@ -30,6 +30,9 @@ function toCard(def: AccoladeDef): Omit<AccoladeCard, "held" | "everEarned" | "s
     retroactive: false,
     achievedAt: null,
     note: null,
+    deadline: null,
+    closed: false,
+    progress: null,
   };
 }
 
@@ -65,7 +68,7 @@ export async function loadAccoladeBoard(): Promise<AccoladeBoard> {
           ? (ev.status[def.id] ?? (def.kind === "dynamic" ? "Currently held" : "Earned"))
           : row
             ? "Previously earned – Not currently held"
-            : def.kind === "dynamic" && ev.notHeldReason[def.id]
+            : (def.kind === "dynamic" || ev.subjectProgress[def.id]?.deadline) && ev.notHeldReason[def.id]
               ? ev.notHeldReason[def.id]
               : "Not earned yet";
         return {
@@ -81,6 +84,13 @@ export async function loadAccoladeBoard(): Promise<AccoladeBoard> {
           retroactive: row?.retroactive ?? false,
           achievedAt: row?.achieved_at ?? null,
           note: row?.note ?? null,
+          ...(ev.subjectProgress[def.id]
+            ? {
+                deadline: ev.subjectProgress[def.id].deadline,
+                closed: ev.subjectProgress[def.id].closed,
+                progress: { done: ev.subjectProgress[def.id].done, total: ev.subjectProgress[def.id].total },
+              }
+            : {}),
         };
       });
     }

@@ -24,6 +24,10 @@ export type AccoladeCard = {
   retroactive: boolean;
   achievedAt: string | null;
   note: string | null;
+  /** Subject mastery only: exam deadline (ISO), whether it has passed, and progress. */
+  deadline: string | null;
+  closed: boolean;
+  progress: { done: number; total: number } | null;
 };
 
 export const RARITY_STYLE: Record<Rarity, { label: string; pill: string; ring: string }> = {

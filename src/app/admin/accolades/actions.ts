@@ -109,3 +109,54 @@ export async function revokeHiddenGem(formData: FormData) {
   }
   done();
 }
+
+// ---------------- Subject mastery deadlines (explicit, audited) ----------------
+
+/** "2026-12-07T12:00" typed in India time -> exact instant. */
+function istInputToIso(value: string): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return null;
+  const t = Date.parse(`${value}:00+05:30`);
+  return Number.isNaN(t) ? null : new Date(t).toISOString();
+}
+
+export async function changeDeadline(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const accoladeId = String(formData.get("accoladeId") ?? "");
+  if (!(SUBJECT_ACCOLADES as readonly string[]).includes(accoladeId)) return { error: "Deadlines apply only to the five subject accolades." };
+  const newDeadline = istInputToIso(String(formData.get("deadline") ?? ""));
+  const reason = String(formData.get("reason") ?? "").trim().slice(0, 300);
+  const newTermInput = String(formData.get("term") ?? "").trim().slice(0, 80);
+  if (!newDeadline) return { error: "Please enter a valid date and time." };
+  if (!reason) return { error: "Please give a reason. Every deadline change is recorded." };
+  if (Date.parse(newDeadline) <= Date.now()) return { error: "The new deadline must be in the future." };
+
+  const db = createAdminClient();
+  const { data: current } = await db
+    .from("accolade_deadlines")
+    .select("id, term, deadline")
+    .eq("accolade_id", accoladeId)
+    .is("superseded_at", null)
+    .maybeSingle<{ id: number; term: string; deadline: string }>();
+
+  const expired = current ? Date.parse(current.deadline) <= Date.now() : false;
+  // An expired deadline is never silently extended or reset: only an explicitly named NEW term can follow it.
+  if (expired && (!newTermInput || newTermInput === current!.term)) {
+    return { error: `This term's deadline has already passed. To open it again you must start a new term with a different name.` };
+  }
+  const term = expired ? newTermInput : newTermInput || current?.term || "Current term";
+  const action = !current ? "created" : expired || term !== current.term ? "new_term" : "changed";
+  const now = new Date().toISOString();
+  if (current) {
+    const { error } = await db.from("accolade_deadlines").update({ superseded_at: now }).eq("id", current.id).is("superseded_at", null);
+    if (error) return { error: `Could not update: ${error.message}` };
+  }
+  const { error } = await db.from("accolade_deadlines").insert({ accolade_id: accoladeId, term, deadline: newDeadline });
+  if (error) return { error: `Could not save: ${error.message}` };
+  await db.from("accolade_deadline_audit").insert({
+    accolade_id: accoladeId, action, old_term: current?.term ?? null, new_term: term,
+    old_deadline: current?.deadline ?? null, new_deadline: newDeadline, reason,
+  });
+  await runAccoladeEngine({ wait: true });
+  done();
+  return { success: action === "new_term" ? `New term "${term}" started.` : "Deadline updated and recorded." };
+}
