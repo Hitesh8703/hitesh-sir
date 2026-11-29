@@ -144,7 +144,7 @@ Students can only *read* accolades — only the server awards them. Artwork live
 
 ### Update: permanent streaks and the secret accolade
 
-Run  once (after ). On Fire and Unstoppable then become
+Run `supabase/accolades-2.sql` once (after `accolades.sql`). On Fire and Unstoppable then become
 permanent milestones, and every student gets their own hidden path to **The Enigma**. Paths are stored
 only encrypted with a key derived from the server secret, so they never appear in the admin pages,
 the database tables, the API or the logs. Because the owner of the Supabase/Vercel/GitHub accounts
