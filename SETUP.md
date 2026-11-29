@@ -142,6 +142,15 @@ accolades are kept forever; dynamic ones (ranks, streaks, the two funny ones) co
 Students can only *read* accolades — only the server awards them. Artwork lives in
 `public/accolades/` and can be regenerated with `node scripts/accolade-art.mjs`.
 
+### Update: permanent streaks and the secret accolade
+
+Run  once (after ). On Fire and Unstoppable then become
+permanent milestones, and every student gets their own hidden path to **The Enigma**. Paths are stored
+only encrypted with a key derived from the server secret, so they never appear in the admin pages,
+the database tables, the API or the logs. Because the owner of the Supabase/Vercel/GitHub accounts
+controls that key, a determined owner could still decrypt them with code; normal admin work never
+reveals them. Keep the GitHub repository **private** so the list of possible step types stays private.
+
 ---
 
 ### Security summary

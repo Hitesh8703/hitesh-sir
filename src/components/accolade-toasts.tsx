@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { fetchAccoladeNotices } from "@/app/(student)/accolade-actions";
 
@@ -14,6 +14,7 @@ type Toast = { key: string; tone: "win" | "loss" | "summary" | "secret"; title: 
 export function AccoladeToasts({ unseen }: { unseen: number }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [bump, setBump] = useState(0);
+  const inFlight = useRef(false);
 
   // Something was unlocked just now (e.g. a secret path): check for news straight away.
   useEffect(() => {
@@ -24,10 +25,13 @@ export function AccoladeToasts({ unseen }: { unseen: number }) {
 
   useEffect(() => {
     if (unseen <= 0 && bump === 0) return;
-    let cancelled = false;
+    // Fetching marks notices as seen, so a fetched result must ALWAYS be shown (never
+    // discarded by an effect re-run), and only one fetch may run at a time.
+    if (inFlight.current) return;
+    inFlight.current = true;
     fetchAccoladeNotices()
       .then((notices) => {
-        if (cancelled || notices.length === 0) return;
+        if (notices.length === 0) return;
         const secrets = notices.filter((n) => n.event === "awarded" && n.accoladeId === "enigma");
         const wins = notices.filter((n) => n.event === "awarded" && n.accoladeId !== "enigma");
         const losses = notices.filter((n) => n.event === "revoked");
@@ -63,10 +67,10 @@ export function AccoladeToasts({ unseen }: { unseen: number }) {
         }
         setToasts((t) => [...t, ...next]);
       })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
+      .catch(() => {})
+      .finally(() => {
+        inFlight.current = false;
+      });
   }, [unseen, bump]);
 
   useEffect(() => {
