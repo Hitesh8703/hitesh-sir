@@ -29,7 +29,7 @@ const TOKEN_TTL_MS = 2 * 60 * 60 * 1000;
 const RECENT_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const RECENT_MAX = 30;
 const RATE_WINDOW_MS = 10 * 60 * 1000;
-const RATE_MAX = 60;
+const RATE_MAX = 25; // must stay below RECENT_MAX so the limit can actually trigger
 
 function keys() {
   const secret = process.env.SUPABASE_SECRET_KEY;
