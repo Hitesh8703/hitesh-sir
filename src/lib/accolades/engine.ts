@@ -2,6 +2,7 @@ import "server-only";
 import { after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { evaluateAccolades, SUBJECT_ACCOLADES, type EvalInput, type PaperKind, type SubjectAccoladeId } from "./evaluate";
+import { ensureEnigmaPaths } from "./enigma";
 
 /*
  * The accolade engine. Trusted server code only (uses the secret key): reads the
@@ -23,6 +24,7 @@ export type AccoladeDef = {
   rarity: "common" | "uncommon" | "rare" | "exceptional" | "warning";
   artwork: string;
   manual_only: boolean;
+  secret: boolean;
   is_enabled: boolean;
   subject_id: string | null;
   sort_order: number;
@@ -55,6 +57,18 @@ async function fetchAll<T>(build: (from: number, to: number) => PromiseLike<{ da
   return out;
 }
 
+const DEF_COLUMNS = "id, name, category, description, criteria, kind, rarity, artwork, manual_only, is_enabled, subject_id, sort_order";
+
+/** Accolade definitions. Works before and after the "secret" column exists (accolades-2.sql). */
+async function loadDefs(db: Db): Promise<AccoladeDef[]> {
+  try {
+    return await fetchAll<AccoladeDef>((f, t) => db.from("accolades").select(`${DEF_COLUMNS}, secret`).order("sort_order").range(f, t));
+  } catch {
+    const old = await fetchAll<Omit<AccoladeDef, "secret">>((f, t) => db.from("accolades").select(DEF_COLUMNS).order("sort_order").range(f, t));
+    return old.map((d) => ({ ...d, secret: false }));
+  }
+}
+
 /** Everything the rules need, straight from the existing tables. */
 export async function loadEngineData(db: Db = createAdminClient()) {
   const [students, papers, progress, completions, defs, rows, states] = await Promise.all([
@@ -66,8 +80,7 @@ export async function loadEngineData(db: Db = createAdminClient()) {
       db.from("paper_progress").select("student_id, paper_id, status, updated_at").order("student_id").order("paper_id").range(f, t)),
     fetchAll<EvalInput["completions"][number]>((f, t) =>
       db.from("paper_completion_events").select("id, student_id, paper_id, completed_at").order("id").range(f, t)),
-    fetchAll<AccoladeDef>((f, t) =>
-      db.from("accolades").select("id, name, category, description, criteria, kind, rarity, artwork, manual_only, is_enabled, subject_id, sort_order").order("sort_order").range(f, t)),
+    loadDefs(db),
     fetchAll<StudentAccoladeRow>((f, t) =>
       db.from("student_accolades").select("student_id, accolade_id, is_active, first_earned_at, last_earned_at, times_earned, last_revoked_at, revoke_reason, retroactive, achieved_at, note").order("student_id").order("accolade_id").range(f, t)),
     fetchAll<{ student_id: string; comeback_armed: boolean }>((f, t) =>
@@ -114,7 +127,9 @@ async function evaluateAndApply(db: Db, via: Via): Promise<number> {
   for (const s of input.students) {
     const ev = byStudent.get(s.id)!;
     for (const def of defs) {
-      if (!def.is_enabled || def.manual_only) continue; // deactivated: history kept, nothing changes
+      // Deactivated: history kept, nothing changes. Manual (Hidden Gem) and secret (The Enigma)
+      // accolades are never touched by the rules engine.
+      if (!def.is_enabled || def.manual_only || def.secret) continue;
       const row = rowOf.get(`${s.id}|${def.id}`);
       const eligible = ev.eligible.has(def.id);
       const shouldAward = eligible && !row?.is_active;
@@ -237,6 +252,8 @@ export async function runAccoladeEngine(opts: { via?: Via; wait?: boolean } = {}
         .eq("id", 1)
         .eq("lock_token", token);
     }
+    // Every eligible student keeps a valid, unique secret path (new students get theirs here).
+    await ensureEnigmaPaths().catch(() => {});
     return { ran: true, changes };
   } catch (e) {
     console.error("Accolade engine failed:", e);

@@ -1,6 +1,6 @@
 // Accolade shapes shared by server and browser code (no secrets).
 
-export type Rarity = "common" | "uncommon" | "rare" | "exceptional" | "warning";
+export type Rarity = "common" | "uncommon" | "rare" | "exceptional" | "warning" | "secret";
 
 export type AccoladeCard = {
   id: string;
@@ -12,6 +12,7 @@ export type AccoladeCard = {
   rarity: Rarity;
   artwork: string;
   manualOnly: boolean;
+  secret: boolean;
   held: boolean;
   everEarned: boolean;
   statusText: string;
@@ -31,6 +32,7 @@ export const RARITY_STYLE: Record<Rarity, { label: string; pill: string; ring: s
   rare: { label: "Rare", pill: "bg-yellow-100 text-yellow-900 ring-yellow-400", ring: "ring-yellow-400" },
   exceptional: { label: "Exceptional", pill: "bg-violet-100 text-violet-900 ring-violet-400", ring: "ring-violet-400" },
   warning: { label: "Warning · Just for fun", pill: "bg-red-100 text-red-800 ring-red-300", ring: "ring-red-300" },
+  secret: { label: "Secret · One of a kind", pill: "bg-gradient-to-r from-fuchsia-200 via-cyan-100 to-amber-100 text-ink-900 ring-fuchsia-300", ring: "ring-fuchsia-400" },
 };
 
 export function formatWhen(iso: string | null): string {

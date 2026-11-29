@@ -8,6 +8,7 @@ import { PaperCard } from "../paper-card";
 import { loadLeaderboard } from "@/lib/leaderboard";
 import { Leaderboard } from "@/components/leaderboard";
 import { heldOnly, loadAccoladeBoard } from "@/lib/accolades/display";
+import { badgeTokens } from "@/lib/accolades/enigma";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -100,6 +101,7 @@ export default async function DashboardPage({
             totalPapers={summary.total}
             currentUserId={user.id}
             accolades={heldOnly(board)}
+            badgeTokens={badgeTokens(user.id, heldOnly(board))}
           />
 
           {continueWith.length > 0 && (

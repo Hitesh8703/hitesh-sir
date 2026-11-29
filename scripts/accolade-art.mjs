@@ -728,8 +728,81 @@ A["insane-skill-issue"] = medal({
     <circle cx="191" cy="98" r="4.5" fill="url(#mSilver)"/>`,
 });
 
+// ------------------------------------------------------------------ the secret accolade
+// The Enigma: an iridescent holographic rim, an obsidian starfield, and a floating crystal
+// with a glowing keyhole, ringed by orbiting sigil dots. Not stored in public/ — it is served
+// only to signed-in members once somebody has earned it.
+function enigmaMedal() {
+  const orbit = Array.from({ length: 24 }, (_, i) => {
+    const a = (i / 24) * Math.PI * 2;
+    const r = i % 3 === 0 ? 2.6 : 1.4;
+    return `<circle cx="${f(128 + 78 * Math.cos(a))}" cy="${f(128 + 78 * Math.sin(a))}" r="${r}" fill="${i % 3 === 0 ? "#f0abfc" : "#a5f3fc"}" opacity="${i % 3 === 0 ? 0.95 : 0.6}"/>`;
+  }).join("");
+  const starfield = Array.from({ length: 40 }, (_, i) => {
+    const x = 40 + ((i * 97) % 176), y = 40 + ((i * 61) % 176), r = (i % 5) / 4 + 0.4;
+    return `<circle cx="${x}" cy="${y}" r="${f(r)}" fill="#fff" opacity="${f(0.25 + (i % 4) * 0.15)}"/>`;
+  }).join("");
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img">
+<defs>
+  <linearGradient id="holo" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#f5d0fe"/><stop offset=".2" stop-color="#67e8f9"/><stop offset=".4" stop-color="#fde68a"/>
+    <stop offset=".6" stop-color="#f0abfc"/><stop offset=".8" stop-color="#93c5fd"/><stop offset="1" stop-color="#c4b5fd"/>
+  </linearGradient>
+  <linearGradient id="holoDark" x1="1" y1="1" x2="0" y2="0">
+    <stop offset="0" stop-color="#4c1d95"/><stop offset=".5" stop-color="#0e7490"/><stop offset="1" stop-color="#86198f"/>
+  </linearGradient>
+  <radialGradient id="void" cx=".5" cy=".42" r=".7"><stop offset="0" stop-color="#3b1d6e"/><stop offset=".6" stop-color="#140a2e"/><stop offset="1" stop-color="#05020f"/></radialGradient>
+  <radialGradient id="aura" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#e879f9" stop-opacity=".75"/><stop offset=".5" stop-color="#22d3ee" stop-opacity=".25"/><stop offset="1" stop-color="#22d3ee" stop-opacity="0"/></radialGradient>
+  <linearGradient id="crystalL" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f5f3ff"/><stop offset=".5" stop-color="#c4b5fd"/><stop offset="1" stop-color="#6d28d9"/></linearGradient>
+  <linearGradient id="crystalR" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cffafe"/><stop offset=".5" stop-color="#67e8f9"/><stop offset="1" stop-color="#0e7490"/></linearGradient>
+  <radialGradient id="keyGlow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fffbeb"/><stop offset=".45" stop-color="#fde047"/><stop offset="1" stop-color="#f59e0b" stop-opacity="0"/></radialGradient>
+  <radialGradient id="gloss" cx=".5" cy="0" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+  <filter id="drop" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#2e1065" flood-opacity=".55"/></filter>
+  <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <clipPath id="field"><circle cx="128" cy="128" r="95"/></clipPath>
+</defs>
+<g filter="url(#drop)">
+  <circle cx="128" cy="128" r="121" fill="url(#holo)"/>
+  <circle cx="128" cy="128" r="113" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="3" stroke-dasharray="1.5 6" stroke-linecap="round"/>
+  <circle cx="128" cy="128" r="104" fill="url(#holoDark)"/>
+  <circle cx="128" cy="128" r="96.5" fill="#05020f"/>
+  <circle cx="128" cy="128" r="95" fill="url(#void)"/>
+</g>
+<g clip-path="url(#field)">
+  ${starfield}
+  <circle cx="128" cy="128" r="78" fill="none" stroke="#a5f3fc" stroke-opacity=".18" stroke-width="1"/>
+  <circle cx="128" cy="128" r="62" fill="none" stroke="#f0abfc" stroke-opacity=".14" stroke-width="1" stroke-dasharray="2 5"/>
+  ${orbit}
+  <circle cx="128" cy="126" r="60" fill="url(#aura)"/>
+  <g filter="url(#glow)">
+    <path d="M128 64 L168 104 L150 176 L128 190 L106 176 L88 104 Z" fill="url(#crystalL)" stroke="#ede9fe" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M128 64 L168 104 L150 176 L128 190 Z" fill="url(#crystalR)" opacity=".85"/>
+    <path d="M88 104 L128 116 L168 104 M128 116 L128 190 M106 176 L128 116 L150 176" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.2"/>
+    <path d="M128 64 L108 100 L128 116 Z" fill="#fff" opacity=".45"/>
+  </g>
+  <circle cx="128" cy="140" r="26" fill="url(#keyGlow)"/>
+  <circle cx="128" cy="134" r="8.5" fill="#1e0b3a"/>
+  <path d="M122.5 138 L133.5 138 L136 158 L120 158 Z" fill="#1e0b3a"/>
+  <circle cx="128" cy="134" r="8.5" fill="none" stroke="#fde047" stroke-opacity=".8" stroke-width="1.2"/>
+  <path d="M122.5 138 L120 158 L136 158 L133.5 138" fill="none" stroke="#fde047" stroke-opacity=".8" stroke-width="1.2"/>
+  <ellipse cx="128" cy="62" rx="86" ry="46" fill="url(#gloss)"/>
+</g>
+<circle cx="128" cy="128" r="120" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.5"/>
+<path d="M44 92 A90 90 0 0 1 92 44" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="3" stroke-linecap="round"/>
+${sparkle(66, 58, 7, 0.95)}${sparkle(196, 196, 5, 0.8)}
+</svg>
+`;
+}
+
 // ------------------------------------------------------------------ write
 mkdirSync(OUT, { recursive: true });
 const ids = Object.keys(A);
 for (const id of ids) writeFileSync(join(OUT, `${id}.svg`), A[id]);
 console.log(`Wrote ${ids.length} medallions to ${OUT}`);
+
+const SECRET_OUT = join(dirname(fileURLToPath(import.meta.url)), "..", "src", "lib", "accolades", "secret-art.generated.ts");
+writeFileSync(
+  SECRET_OUT,
+  `// GENERATED by scripts/accolade-art.mjs — do not edit by hand.\n// Secret accolade artwork, served only through an authenticated route (never from public/).\nimport "server-only";\n\nexport const SECRET_ART: Record<string, string> = ${JSON.stringify({ enigma: enigmaMedal() })};\n`,
+);
+console.log("Wrote secret artwork module");

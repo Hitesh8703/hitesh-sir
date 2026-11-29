@@ -2,6 +2,28 @@
 
 import { useEffect, useRef, useState } from "react";
 import { RARITY_STYLE, formatWhen, type AccoladeCard } from "@/lib/accolades/types";
+import { reportInteraction } from "@/app/(student)/accolade-actions";
+
+/** Tells the server (with its signed one-time token) that the student really opened this. */
+function report(token: string | undefined) {
+  if (!token) return;
+  reportInteraction(token)
+    .then((r) => {
+      if (r?.unlocked) window.dispatchEvent(new Event("accolades:changed"));
+    })
+    .catch(() => {});
+}
+
+/** Fires once when a student opens someone's accolade collection (not on prefetch or refresh). */
+export function VisitBeacon({ token, target }: { token?: string; target: string }) {
+  const sent = useRef<string | null>(null);
+  useEffect(() => {
+    if (!token || sent.current === target) return;
+    sent.current = target;
+    report(token);
+  }, [token, target]);
+  return null;
+}
 
 /** Small round accolade image. */
 export function AccoladeArt({ card, size, dim = false }: { card: AccoladeCard; size: number; dim?: boolean }) {
@@ -142,7 +164,17 @@ export function AccoladeDialog({
 }
 
 /** Row of small accolade circles (used under each name on the leaderboard). */
-export function AccoladeStrip({ cards, studentName, size = 30 }: { cards: AccoladeCard[]; studentName: string; size?: number }) {
+export function AccoladeStrip({
+  cards,
+  studentName,
+  size = 30,
+  tokens,
+}: {
+  cards: AccoladeCard[];
+  studentName: string;
+  size?: number;
+  tokens?: Record<string, string>;
+}) {
   const [open, setOpen] = useState<AccoladeCard | null>(null);
   if (cards.length === 0) return null;
   return (
@@ -152,7 +184,10 @@ export function AccoladeStrip({ cards, studentName, size = 30 }: { cards: Accola
           <li key={c.id}>
             <button
               type="button"
-              onClick={() => setOpen(c)}
+              onClick={() => {
+                setOpen(c);
+                report(tokens?.[c.id]);
+              }}
               title={c.name}
               aria-label={`${c.name} – view details`}
               className="block rounded-full transition duration-150 hover:scale-115 hover:shadow-md hover:shadow-gold-500/30 focus-visible:scale-115 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500"
@@ -168,7 +203,15 @@ export function AccoladeStrip({ cards, studentName, size = 30 }: { cards: Accola
 }
 
 /** Full collection grid: held, previously earned, and locked sections. */
-export function AccoladeCollection({ cards, studentName }: { cards: AccoladeCard[]; studentName: string }) {
+export function AccoladeCollection({
+  cards,
+  studentName,
+  tokens,
+}: {
+  cards: AccoladeCard[];
+  studentName: string;
+  tokens?: Record<string, string>;
+}) {
   const [open, setOpen] = useState<AccoladeCard | null>(null);
   const held = cards.filter((c) => c.held);
   const before = cards.filter((c) => !c.held && c.everEarned);
@@ -180,7 +223,10 @@ export function AccoladeCollection({ cards, studentName }: { cards: AccoladeCard
         <li key={c.id}>
           <button
             type="button"
-            onClick={() => setOpen(c)}
+            onClick={() => {
+              setOpen(c);
+              report(tokens?.[c.id]);
+            }}
             className="group flex h-full w-full flex-col items-center gap-2 rounded-2xl border border-ink-200 bg-white p-3 text-center transition hover:-translate-y-0.5 hover:border-gold-400 focus-visible:outline-2 focus-visible:outline-gold-500"
           >
             <span className="transition group-hover:scale-105">

@@ -3,6 +3,8 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentUser, isAdmin } from "@/lib/auth";
 import { runAccoladeEngineLater } from "@/lib/accolades/engine";
+import { recordEnigmaEvent } from "@/lib/accolades/enigma";
+import { after } from "next/server";
 
 /**
  * Opens (or, with ?download=1, downloads) a paper.
@@ -26,7 +28,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   // Row Level Security only returns the paper if this person may see it.
   const { data: paper } = await supabase
     .from("papers")
-    .select("id, title, file_path")
+    .select("id, title, file_path, subject_id")
     .eq("id", id)
     .maybeSingle();
   if (!paper) {
@@ -41,6 +43,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       { onConflict: "student_id,paper_id", ignoreDuplicates: true },
     );
     runAccoladeEngineLater(); // views affect ranks and several accolades
+    // A genuine click on Open / Download (never prefetched): may complete a secret path.
+    const studentId = current.user.id;
+    after(() => recordEnigmaEvent(studentId, { k: download ? "download" : "open", p: paper.id, s: paper.subject_id as string, t: Date.now() }));
   }
 
   const safeName = `${paper.title.replace(/[^\w\- ]+/g, "").trim() || "paper"}.pdf`;

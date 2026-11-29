@@ -21,6 +21,7 @@ function toCard(def: AccoladeDef): Omit<AccoladeCard, "held" | "everEarned" | "s
     rarity: def.rarity,
     artwork: def.artwork,
     manualOnly: def.manual_only,
+    secret: def.secret,
     firstEarnedAt: null,
     lastEarnedAt: null,
     timesEarned: 0,
@@ -56,7 +57,8 @@ export async function loadAccoladeBoard(): Promise<AccoladeBoard> {
     const cards: Record<string, AccoladeCard[]> = {};
     for (const s of input.students) {
       const ev = byStudent.get(s.id)!;
-      cards[s.id] = enabled.map((def) => {
+      // The secret accolade is invisible on a student's profile until THEY have earned it.
+      cards[s.id] = enabled.filter((def) => !def.secret || rowOf.has(`${s.id}|${def.id}`)).map((def) => {
         const row = rowOf.get(`${s.id}|${def.id}`);
         const held = !!row?.is_active;
         const statusText = held

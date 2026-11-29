@@ -43,7 +43,7 @@ export type StudentEval = {
   achievedAt: Record<string, string>;
   metrics: {
     viewedQP: number; completedQP: number; viewedSM: number; completedSM: number;
-    viewedAll: number; completedAll: number; streak: number;
+    viewedAll: number; completedAll: number; streak: number; bestStreak: number;
   };
   comebackArmed: boolean;
 };
@@ -163,19 +163,35 @@ export function evaluateAccolades(input: EvalInput): { ranked: RankedStudent[]; 
     if (inAllFive(qpDoneBySubject, 1)) give("all-rounder", "A question paper completed in every subject");
     if (allQP.length > 0 && allQP.every((p) => doneIds.has(p.id))) give("completionist", `All ${allQP.length} question papers completed`);
 
-    // ---- Streaks (dynamic). Days with at least one newly completed question paper, India time.
-    const days = new Set(stillDone.map((f) => istDate(f.at)));
+    // ---- Streaks. A "streak day" is an India-time calendar day on which the student completed
+    // at least one question paper for the FIRST time (database-stamped completion log, so undo /
+    // redo or several completions on one day never add extra days).
+    // The CURRENT streak is temporary; the MILESTONE accolades (On Fire, Unstoppable) are
+    // permanent and come from the best streak ever reached.
+    const firstTimeAt = new Map<string, string>(); // day -> earliest first-completion moment that day
+    for (const f of qpFirsts) {
+      const d = istDate(f.at);
+      if (!firstTimeAt.has(d) || f.at < firstTimeAt.get(d)!) firstTimeAt.set(d, f.at);
+    }
+    const days = new Set(firstTimeAt.keys());
     let streak = 0;
     const lastDay: string | null = days.has(today) ? today : days.has(yesterday) ? yesterday : null;
     for (let d = lastDay; d && days.has(d); d = addDays(d, -1)) streak++;
-    const streakNote = streak > 0 ? `Current streak: ${streak} day${streak === 1 ? "" : "s"}` : "No active streak";
-    const lastCompletionDay = [...days].sort().at(-1);
-    const brokenReason = lastCompletionDay
-      ? `Streak ended: no new question paper completed on ${pretty(addDays(lastCompletionDay, 1))}`
-      : "No completed question papers yet";
+    // Best streak ever, and the moment each milestone was first reached.
+    let best = 0;
+    let run = 0;
+    let prev: string | null = null;
+    const milestoneAt: Record<number, string> = {};
+    for (const d of [...days].sort()) {
+      run = prev && addDays(prev, 1) === d ? run + 1 : 1;
+      prev = d;
+      best = Math.max(best, run);
+      for (const need of [3, 7]) if (run === need && !milestoneAt[need]) milestoneAt[need] = firstTimeAt.get(d)!;
+    }
+    const streakNote = `Best streak: ${best} day${best === 1 ? "" : "s"} · current streak: ${streak} day${streak === 1 ? "" : "s"}`;
     for (const [id, need] of [["on-fire", 3], ["unstoppable", 7]] as const) {
-      if (streak >= need) give(id, streakNote);
-      else notHeldReason[id] = streak > 0 ? `${streakNote} (needs ${need})` : brokenReason;
+      if (best >= need) give(id, streakNote, milestoneAt[need]);
+      else notHeldReason[id] = `${streakNote} (needs ${need} days in a row)`;
     }
 
     // ---- Time-of-day & sprint (permanent), from the first completion of each question paper.
@@ -269,7 +285,7 @@ export function evaluateAccolades(input: EvalInput): { ranked: RankedStudent[]; 
       achievedAt,
       metrics: {
         viewedQP, completedQP, viewedSM, completedSM,
-        viewedAll: viewedIds.size, completedAll: totalDone, streak,
+        viewedAll: viewedIds.size, completedAll: totalDone, streak, bestStreak: best,
       },
       comebackArmed: armed,
     });

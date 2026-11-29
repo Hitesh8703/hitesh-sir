@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { isAdmin, requireUser } from "@/lib/auth";
 import { EmptyState, PageHeader } from "@/components/ui";
-import { AccoladeCollection } from "@/components/accolades";
+import { AccoladeCollection, VisitBeacon } from "@/components/accolades";
+import { interactionToken } from "@/lib/accolades/enigma";
 import { loadAccoladeBoard } from "@/lib/accolades/display";
 
 export const metadata: Metadata = { title: "Accolades" };
@@ -28,6 +29,9 @@ export default async function AccoladesPage({ searchParams }: { searchParams: Pr
   const selected = board.students.find((s) => s.id === selectedId);
   const cards = selectedId ? (board.cards[selectedId] ?? []) : [];
   const isMe = selectedId === user.id;
+  // Signed one-time tokens so genuine clicks by a student can be recognised (never for Hitesh).
+  const tokens = !admin && selectedId ? Object.fromEntries(cards.map((c) => [c.id, interactionToken(user.id, "badge", selectedId, c.id)])) : undefined;
+  const visitToken = !admin && selectedId ? interactionToken(user.id, "visit", selectedId) : undefined;
 
   return (
     <div className="space-y-8">
@@ -56,7 +60,10 @@ export default async function AccoladesPage({ searchParams }: { searchParams: Pr
       </nav>
 
       {selected ? (
-        <AccoladeCollection cards={cards} studentName={isMe ? "You" : selected.name} />
+        <>
+          <AccoladeCollection cards={cards} studentName={isMe ? "You" : selected.name} tokens={tokens} />
+          <VisitBeacon token={visitToken} target={selectedId!} />
+        </>
       ) : (
         <EmptyState title="No students yet" />
       )}

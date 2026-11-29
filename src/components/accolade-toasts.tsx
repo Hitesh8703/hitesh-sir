@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { fetchAccoladeNotices } from "@/app/(student)/accolade-actions";
 
-type Toast = { key: string; tone: "win" | "loss" | "summary"; title: string; body: string; artwork?: string };
+type Toast = { key: string; tone: "win" | "loss" | "summary" | "secret"; title: string; body: string; artwork?: string };
 
 /**
  * Small notifications when the student earns or loses an accolade. Only real status
@@ -13,16 +13,31 @@ type Toast = { key: string; tone: "win" | "loss" | "summary"; title: string; bod
  */
 export function AccoladeToasts({ unseen }: { unseen: number }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
+  const [bump, setBump] = useState(0);
+
+  // Something was unlocked just now (e.g. a secret path): check for news straight away.
+  useEffect(() => {
+    const onChange = () => setBump((b) => b + 1);
+    window.addEventListener("accolades:changed", onChange);
+    return () => window.removeEventListener("accolades:changed", onChange);
+  }, []);
 
   useEffect(() => {
-    if (unseen <= 0) return;
+    if (unseen <= 0 && bump === 0) return;
     let cancelled = false;
     fetchAccoladeNotices()
       .then((notices) => {
         if (cancelled || notices.length === 0) return;
-        const wins = notices.filter((n) => n.event === "awarded");
+        const secrets = notices.filter((n) => n.event === "awarded" && n.accoladeId === "enigma");
+        const wins = notices.filter((n) => n.event === "awarded" && n.accoladeId !== "enigma");
         const losses = notices.filter((n) => n.event === "revoked");
-        const next: Toast[] = [];
+        const next: Toast[] = secrets.map((s) => ({
+          key: `s-${s.id}`,
+          tone: "secret" as const,
+          title: "✦ Secret accolade discovered ✦",
+          body: `You found your hidden path and unlocked ${s.name}. Nobody else has your path, and it stays secret.`,
+          artwork: s.artwork,
+        }));
         if (wins.length > 3) {
           next.push({
             key: `sum-${notices[0].id}`,
@@ -52,11 +67,11 @@ export function AccoladeToasts({ unseen }: { unseen: number }) {
     return () => {
       cancelled = true;
     };
-  }, [unseen]);
+  }, [unseen, bump]);
 
   useEffect(() => {
     if (toasts.length === 0) return;
-    const timer = setTimeout(() => setToasts((t) => t.slice(1)), 7000);
+    const timer = setTimeout(() => setToasts((t) => t.slice(1)), toasts[0]?.tone === "secret" ? 15000 : 7000);
     return () => clearTimeout(timer);
   }, [toasts]);
 
@@ -68,12 +83,16 @@ export function AccoladeToasts({ unseen }: { unseen: number }) {
           key={t.key}
           role="status"
           className={`pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-2xl p-3 shadow-xl ring-1 ${
-            t.tone === "loss" ? "bg-white ring-ink-200" : "bg-ink-900 text-white ring-gold-500/40"
+            t.tone === "loss"
+              ? "bg-white ring-ink-200"
+              : t.tone === "secret"
+                ? "bg-gradient-to-br from-[#2e1065] via-[#140a2e] to-[#083344] text-white ring-2 ring-fuchsia-400/70 shadow-fuchsia-500/30"
+                : "bg-ink-900 text-white ring-gold-500/40"
           }`}
         >
           {t.artwork && (
             // eslint-disable-next-line @next/next/no-img-element -- local SVG artwork
-            <img src={t.artwork} alt="" width={44} height={44} className={`size-11 shrink-0 rounded-full ${t.tone === "loss" ? "opacity-60 grayscale" : ""}`} />
+            <img src={t.artwork} alt="" width={44} height={44} className={`${t.tone === "secret" ? "size-16 animate-pulse" : "size-11"} shrink-0 rounded-full ${t.tone === "loss" ? "opacity-60 grayscale" : ""}`} />
           )}
           <div className="min-w-0 flex-1">
             <p className={`text-sm font-semibold ${t.tone === "loss" ? "text-ink-900" : "text-gold-300"}`}>{t.title}</p>

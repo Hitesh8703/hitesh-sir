@@ -22,6 +22,7 @@ export function Leaderboard({
   totalPapers,
   currentUserId,
   accolades = {},
+  badgeTokens,
 }: {
   rows: LeaderboardRow[];
   recent: RecentCompletion[];
@@ -29,6 +30,8 @@ export function Leaderboard({
   currentUserId?: string;
   /** Accolades each student currently holds (shown as small circles under the name). */
   accolades?: Record<string, AccoladeCard[]>;
+  /** Signed one-time tokens per student and accolade (students only). */
+  badgeTokens?: Record<string, Record<string, string>>;
 }) {
   return (
     <section className="grid grid-cols-1 gap-6 lg:grid-cols-[1.4fr_1fr]">
@@ -66,7 +69,7 @@ export function Leaderboard({
                         </Link>
                         {me && <span className="ml-1.5 text-xs font-semibold text-gold-700">(you)</span>}
                       </p>
-                      <AccoladeStrip cards={accolades[r.id] ?? []} studentName={r.name} size={28} />
+                      <AccoladeStrip cards={accolades[r.id] ?? []} studentName={r.name} size={28} tokens={badgeTokens?.[r.id]} />
                     </div>
                     <span className="w-12 shrink-0 pt-0.5 text-right font-display text-lg font-semibold text-amber-700 sm:w-20">
                       {r.viewed}
