@@ -5,6 +5,8 @@ import { EmptyState, PageHeader } from "@/components/ui";
 import { AccoladeCollection, VisitBeacon } from "@/components/accolades";
 import { interactionToken } from "@/lib/accolades/enigma";
 import { loadAccoladeBoard } from "@/lib/accolades/display";
+import { loadCards } from "@/lib/cards/server";
+import { CardShowcase } from "@/components/card-showcase";
 
 export const metadata: Metadata = { title: "Accolades" };
 
@@ -32,6 +34,8 @@ export default async function AccoladesPage({ searchParams }: { searchParams: Pr
   // Signed one-time tokens so genuine clicks by a student can be recognised (never for Hitesh).
   const tokens = !admin && selectedId ? Object.fromEntries(cards.map((c) => [c.id, interactionToken(user.id, "badge", selectedId, c.id)])) : undefined;
   const visitToken = !admin && selectedId ? interactionToken(user.id, "visit", selectedId) : undefined;
+  const cardsBundle = await loadCards(board);
+  const card = selectedId ? cardsBundle.cards[selectedId] : undefined;
 
   return (
     <div className="space-y-8">
@@ -60,10 +64,19 @@ export default async function AccoladesPage({ searchParams }: { searchParams: Pr
       </nav>
 
       {selected ? (
-        <>
-          <AccoladeCollection cards={cards} studentName={isMe ? "You" : selected.name} tokens={tokens} />
+        <div className="grid gap-8 lg:grid-cols-[320px_minmax(0,1fr)] lg:items-start">
+          {card ? (
+            <div className="lg:sticky lg:top-24">
+              <CardShowcase key={selectedId} data={card} own={isMe && !admin} seenClass={card.seenClass} subjects={cardsBundle.subjects} />
+            </div>
+          ) : (
+            <div className="hidden lg:block" />
+          )}
+          <div className="min-w-0">
+            <AccoladeCollection cards={cards} studentName={isMe ? "You" : selected.name} tokens={tokens} />
+          </div>
           <VisitBeacon token={visitToken} target={selectedId!} />
-        </>
+        </div>
       ) : (
         <EmptyState title="No students yet" />
       )}

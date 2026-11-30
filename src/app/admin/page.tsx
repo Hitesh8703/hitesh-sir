@@ -8,6 +8,7 @@ import type { PaperStat } from "@/lib/types";
 import { loadLeaderboard } from "@/lib/leaderboard";
 import { Leaderboard } from "@/components/leaderboard";
 import { heldOnly, loadAccoladeBoard } from "@/lib/accolades/display";
+import { loadCards } from "@/lib/cards/server";
 
 export const metadata: Metadata = { title: "Admin overview" };
 
@@ -28,6 +29,7 @@ export default async function AdminOverviewPage() {
   ]);
 
   const studentCount = students.count ?? 0;
+  const cardsBundle = await loadCards(board);
   const pendingCount = pending.count ?? 0;
   const subjects = (subjectRows ?? []) as { id: string; name: string }[];
   const papers = (paperRows ?? []) as unknown as PaperRow[];
@@ -110,7 +112,9 @@ export default async function AdminOverviewPage() {
         </dl>
       </section>
 
-      <Leaderboard rows={leaderboard.rows} recent={leaderboard.recent} totalPapers={papers.length} accolades={heldOnly(board)} />
+      <Leaderboard rows={leaderboard.rows} recent={leaderboard.recent} totalPapers={papers.length} accolades={heldOnly(board)}
+        cardClasses={Object.fromEntries(Object.values(cardsBundle.cards).map((c) => [c.studentId, c.cls]))}
+      />
 
       <section className="grid gap-6 lg:grid-cols-2">
         <RankedList title="Most viewed papers" rows={mostViewed.map((r) => ({ id: r.id, title: r.title, subject: r.subjects?.name ?? "", value: r.viewed }))} unit="viewed" max={studentCount} tone="gold" />

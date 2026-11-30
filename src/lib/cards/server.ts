@@ -1,0 +1,170 @@
+import "server-only";
+import { createAdminClient } from "@/lib/supabase/admin";
+import type { AccoladeBoard } from "@/lib/accolades/display";
+import { CARD_CLASSES, classFor, formatSerial, type CardClass } from "./art";
+import type { StudentCardData } from "@/components/student-card";
+
+/*
+ * Student identity cards — trusted server code only.
+ * The class is computed here from the accolade history; students can only choose
+ * their Strong Subject. Upgrades are permanent: a card never moves down a class.
+ */
+
+type Db = ReturnType<typeof createAdminClient>;
+type Threshold = { class: CardClass; min_distinct: number; sort_order: number };
+type CardRow = { student_id: string; serial_no: number; card_class: CardClass; strong_subject_id: string | null; seen_class: string | null };
+
+const order = (cls: string, t: Threshold[]) => t.find((x) => x.class === cls)?.sort_order ?? 0;
+
+async function loadThresholds(db: Db): Promise<Threshold[] | null> {
+  const { data, error } = await db.from("card_classes").select("class, min_distinct, sort_order").order("sort_order");
+  return error || !data?.length ? null : (data as Threshold[]);
+}
+
+/**
+ * Makes sure every active student has a card and the right class. Called by the accolade
+ * engine after each run (under its lock), so it never races with itself.
+ */
+export async function syncCards(db: Db = createAdminClient()): Promise<void> {
+  const thresholds = await loadThresholds(db);
+  if (!thresholds) return; // cards not installed yet
+  const [{ data: students }, { data: cards }, { data: rows }] = await Promise.all([
+    db.from("profiles").select("id").eq("role", "student").eq("status", "active"),
+    db.from("student_cards").select("student_id, serial_no, card_class, strong_subject_id, seen_class"),
+    db.from("student_accolades").select("student_id, accolade_id"),
+  ]);
+  const cardOf = new Map(((cards ?? []) as CardRow[]).map((c) => [c.student_id, c]));
+  const distinct = new Map<string, Set<string>>();
+  for (const r of (rows ?? []) as { student_id: string; accolade_id: string }[]) {
+    if (!distinct.has(r.student_id)) distinct.set(r.student_id, new Set());
+    distinct.get(r.student_id)!.add(r.accolade_id);
+  }
+  const now = new Date().toISOString();
+  for (const s of (students ?? []) as { id: string }[]) {
+    const n = distinct.get(s.id)?.size ?? 0;
+    const target = classFor(n, thresholds);
+    let card = cardOf.get(s.id);
+    if (!card) {
+      // New student: a Bronze card with the next serial (the database assigns it).
+      const { data: created } = await db
+        .from("student_cards")
+        .insert({ student_id: s.id, card_class: "bronze", seen_class: "bronze", class_since: now })
+        .select("student_id, serial_no, card_class, strong_subject_id, seen_class")
+        .maybeSingle<CardRow>();
+      if (!created) continue; // created concurrently elsewhere: next run handles it
+      await db.from("card_evolutions").upsert(
+        { student_id: s.id, from_class: null, to_class: "bronze", distinct_count: n, via: "automatic" },
+        { onConflict: "student_id,to_class", ignoreDuplicates: true },
+      );
+      card = created;
+    }
+    if (order(target, thresholds) <= order(card.card_class, thresholds)) continue; // never downgrade
+    const { data: updated } = await db
+      .from("student_cards")
+      .update({ card_class: target, class_since: now })
+      .eq("student_id", s.id)
+      .eq("card_class", card.card_class)
+      .select("student_id");
+    if (!updated?.length) continue;
+    // Record every class passed through (e.g. Bronze -> Gold also records Silver), once each.
+    const passed = CARD_CLASSES.filter((k) => order(k, thresholds) > order(card!.card_class, thresholds) && order(k, thresholds) <= order(target, thresholds));
+    let from: string = card.card_class;
+    for (const k of passed) {
+      await db.from("card_evolutions").upsert(
+        { student_id: s.id, from_class: from, to_class: k, distinct_count: n, via: "automatic" },
+        { onConflict: "student_id,to_class", ignoreDuplicates: true },
+      );
+      from = k;
+    }
+  }
+}
+
+const RARITY_RANK: Record<string, number> = { secret: 6, exceptional: 5, rare: 4, uncommon: 3, common: 2, warning: 0 };
+const SUBJECTS = ["statistics-specialist", "accounts-ace", "macro-master", "people-person", "marketing-maven"];
+const SEALS = ["completionist", "five-star-student", "hidden-gem"];
+
+export type CardsBundle = {
+  installed: boolean;
+  cards: Record<string, StudentCardData & { seenClass: CardClass | null }>;
+  subjects: { id: string; name: string }[];
+};
+
+/** Everything needed to draw every active student's card (read-only). */
+export async function loadCards(board: AccoladeBoard): Promise<CardsBundle> {
+  const empty: CardsBundle = { installed: false, cards: {}, subjects: [] };
+  if (!board.installed) return empty;
+  try {
+    const db = createAdminClient();
+    const [{ data: cardRows, error }, { data: subjects }, { data: rows }] = await Promise.all([
+      db.from("student_cards").select("student_id, serial_no, card_class, strong_subject_id, seen_class"),
+      db.from("subjects").select("id, name").order("name"),
+      db.from("student_accolades").select("student_id, accolade_id"),
+    ]);
+    if (error) return empty;
+    const subjectName = new Map(((subjects ?? []) as { id: string; name: string }[]).map((s) => [s.id, s.name]));
+    const distinct = new Map<string, Set<string>>();
+    for (const r of (rows ?? []) as { student_id: string; accolade_id: string }[]) {
+      if (!distinct.has(r.student_id)) distinct.set(r.student_id, new Set());
+      distinct.get(r.student_id)!.add(r.accolade_id);
+    }
+    const out: CardsBundle["cards"] = {};
+    for (const card of (cardRows ?? []) as CardRow[]) {
+      const student = board.students.find((s) => s.id === card.student_id);
+      if (!student) continue; // suspended / not active
+      const list = board.cards[card.student_id] ?? [];
+      const ever = (id: string) => list.some((c) => c.id === id && c.everEarned);
+      const held = (id: string) => list.some((c) => c.id === id && c.held);
+      const medals = list
+        .filter((c) => c.everEarned && c.rarity !== "warning")
+        .sort((a, b) =>
+          (RARITY_RANK[b.rarity] ?? 0) - (RARITY_RANK[a.rarity] ?? 0) ||
+          Number(b.held) - Number(a.held) ||
+          (b.lastEarnedAt ?? "").localeCompare(a.lastEarnedAt ?? ""),
+        )
+        .slice(0, 3)
+        .map((c) => ({ id: c.id, name: c.name, artwork: c.artwork }));
+      const m = board.metrics[card.student_id];
+      out[card.student_id] = {
+        studentId: card.student_id,
+        name: student.name,
+        serial: formatSerial(card.serial_no),
+        cls: card.card_class,
+        rank: student.rank,
+        papers: m?.completedQP ?? 0,
+        materials: m?.completedSM ?? 0,
+        distinct: distinct.get(card.student_id)?.size ?? 0,
+        strongSubject: card.strong_subject_id ? (subjectName.get(card.strong_subject_id) ?? null) : null,
+        medals,
+        deco: {
+          subjectPips: SUBJECTS.map(ever),
+          seals: SEALS.filter((id) => (id === "hidden-gem" ? held(id) : ever(id))).length,
+          flame: ever("on-fire") || ever("unstoppable"),
+          trailblazer: ever("trailblazer"),
+        },
+        crown: student.rank === 1 && (m?.viewedAll ?? 0) > 0,
+        secret: held("enigma"),
+        seenClass: (card.seen_class as CardClass | null) ?? null,
+      };
+    }
+    return { installed: true, cards: out, subjects: (subjects ?? []) as { id: string; name: string }[] };
+  } catch (e) {
+    console.error("Could not load cards:", e);
+    return empty;
+  }
+}
+
+export async function setStrongSubjectFor(studentId: string, subjectId: string | null) {
+  const db = createAdminClient();
+  if (subjectId) {
+    const { data } = await db.from("subjects").select("id").eq("id", subjectId).maybeSingle();
+    if (!data) return { error: "That subject doesn't exist." };
+  }
+  const { error } = await db.from("student_cards").update({ strong_subject_id: subjectId }).eq("student_id", studentId);
+  return error ? { error: "Could not save. Please try again." } : {};
+}
+
+export async function markSeenFor(studentId: string) {
+  const db = createAdminClient();
+  const { data } = await db.from("student_cards").select("card_class").eq("student_id", studentId).maybeSingle<{ card_class: string }>();
+  if (data) await db.from("student_cards").update({ seen_class: data.card_class }).eq("student_id", studentId);
+}

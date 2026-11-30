@@ -8,7 +8,7 @@ import { RARITY_STYLE, formatWhen, type Rarity } from "@/lib/accolades/types";
 import { SUBJECT_ACCOLADES } from "@/lib/accolades/evaluate";
 import { loadDeadlineData, type AccoladeDef } from "@/lib/accolades/engine";
 import { revokeHiddenGem, setAccoladeEnabled, setSubjectLink } from "./actions";
-import { DeadlineForm, EngineButtons, HiddenGemForm } from "./forms";
+import { CardThresholdsForm, DeadlineForm, EngineButtons, HiddenGemForm } from "./forms";
 
 export const metadata: Metadata = { title: "Accolades" };
 export const maxDuration = 60;
@@ -48,6 +48,14 @@ export default async function AdminAccoladesPage() {
   const gemHolders = holders.filter((h) => h.accolade_id === "hidden-gem" && h.is_active && activeIds.has(h.student_id));
   const totalHeld = holders.filter((h) => h.is_active && activeIds.has(h.student_id)).length;
   const { rows: deadlineRows } = await loadDeadlineData(db);
+  const [{ data: thresholdRows }, { data: cardRows }] = await Promise.all([
+    db.from("card_classes").select("class, min_distinct").order("sort_order"),
+    db.from("student_cards").select("student_id, card_class"),
+  ]);
+  const cardThresholds = thresholdRows?.length ? Object.fromEntries(thresholdRows.map((r) => [r.class as string, r.min_distinct as number])) : null;
+  const classTally = new Map<string, number>();
+  for (const r of (cardRows ?? []) as { student_id: string; card_class: string }[]) if (activeIds.has(r.student_id)) classTally.set(r.card_class, (classTally.get(r.card_class) ?? 0) + 1);
+  const cardClassCounts = ["mythic", "diamond", "gold", "silver", "bronze"].filter((k) => classTally.get(k)).map((k) => `${classTally.get(k)} ${k[0].toUpperCase()}${k.slice(1)}`).join(", ");
   const { data: auditRows } = await db
     .from("accolade_deadline_audit")
     .select("id, accolade_id, action, old_term, new_term, old_deadline, new_deadline, reason, created_at")
@@ -119,6 +127,21 @@ export default async function AdminAccoladesPage() {
             </ul>
           )}
         </div>
+      </section>
+
+      <section className="card space-y-4 p-6">
+        <div>
+          <h2 className="font-display text-xl font-semibold">Identity card classes</h2>
+          <p className="text-sm text-ink-600">
+            Cards upgrade automatically from Bronze as students earn different accolade types.
+            {cardClassCounts && ` Today: ${cardClassCounts}.`}
+          </p>
+        </div>
+        {cardThresholds ? (
+          <CardThresholdsForm values={cardThresholds} />
+        ) : (
+          <p className="text-sm text-ink-600">Run <code>supabase/cards.sql</code> in Supabase to switch identity cards on.</p>
+        )}
       </section>
 
       <section className="space-y-4">

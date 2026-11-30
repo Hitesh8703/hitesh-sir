@@ -42,10 +42,12 @@ export type AccoladeBoard = {
   students: { id: string; name: string; rank: number }[];
   /** Every enabled accolade for every active student (held, previously held or locked). */
   cards: Record<string, AccoladeCard[]>;
+  /** Per-student completion numbers (for identity cards). */
+  metrics: Record<string, { completedQP: number; completedSM: number; viewedAll: number }>;
 };
 
 export async function loadAccoladeBoard(): Promise<AccoladeBoard> {
-  const empty: AccoladeBoard = { installed: false, initialized: false, students: [], cards: {} };
+  const empty: AccoladeBoard = { installed: false, initialized: false, students: [], cards: {}, metrics: {} };
   try {
     const db = createAdminClient();
     const { data: engine, error } = await db.from("accolade_engine").select("initialized_at").eq("id", 1).maybeSingle();
@@ -99,6 +101,9 @@ export async function loadAccoladeBoard(): Promise<AccoladeBoard> {
       initialized: !!engine.initialized_at,
       students: ranked.map((r) => ({ id: r.id, name: r.name, rank: r.rank })),
       cards,
+      metrics: Object.fromEntries(
+        [...byStudent.entries()].map(([id, ev]) => [id, { completedQP: ev.metrics.completedQP, completedSM: ev.metrics.completedSM, viewedAll: ev.metrics.viewedAll }]),
+      ),
     };
   } catch (e) {
     console.error("Could not load accolades:", e);

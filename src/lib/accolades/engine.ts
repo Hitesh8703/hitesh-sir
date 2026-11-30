@@ -3,6 +3,7 @@ import { after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { evaluateAccolades, SUBJECT_ACCOLADES, type EvalInput, type PaperKind, type SubjectAccoladeId } from "./evaluate";
 import { ensureEnigmaPaths } from "./enigma";
+import { syncCards } from "@/lib/cards/server";
 
 /*
  * The accolade engine. Trusted server code only (uses the secret key): reads the
@@ -287,6 +288,8 @@ export async function runAccoladeEngine(opts: { via?: Via; wait?: boolean } = {}
     }
     // Every eligible student keeps a valid, unique secret path (new students get theirs here).
     await ensureEnigmaPaths().catch(() => {});
+    // Identity cards: upgrade classes from the (just updated) accolade history.
+    await syncCards().catch((e) => console.error("Card sync failed:", e));
     return { ran: true, changes };
   } catch (e) {
     console.error("Accolade engine failed:", e);

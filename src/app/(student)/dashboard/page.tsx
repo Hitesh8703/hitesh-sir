@@ -9,6 +9,8 @@ import { loadLeaderboard } from "@/lib/leaderboard";
 import { Leaderboard } from "@/components/leaderboard";
 import { heldOnly, loadAccoladeBoard } from "@/lib/accolades/display";
 import { badgeTokens } from "@/lib/accolades/enigma";
+import { loadCards } from "@/lib/cards/server";
+import { EvolutionGate } from "@/components/card-showcase";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -26,6 +28,8 @@ export default async function DashboardPage({
     loadAccoladeBoard(),
   ]);
   const classmates = Math.max(0, summary.students - 1);
+  const cardsBundle = await loadCards(board);
+  const myCard = cardsBundle.cards[user.id];
 
   const results = query
     ? allPapers.filter(
@@ -38,6 +42,7 @@ export default async function DashboardPage({
 
   return (
     <div className="space-y-10">
+      {myCard && <EvolutionGate data={myCard} seenClass={myCard.seenClass} />}
       <PageHeader
         eyebrow="Student dashboard"
         title={`Hello, ${profile.full_name.split(" ")[0] || "there"}`}
@@ -102,6 +107,7 @@ export default async function DashboardPage({
             currentUserId={user.id}
             accolades={heldOnly(board)}
             badgeTokens={badgeTokens(user.id, heldOnly(board))}
+            cardClasses={Object.fromEntries(Object.values(cardsBundle.cards).map((c) => [c.studentId, c.cls]))}
           />
 
           {continueWith.length > 0 && (

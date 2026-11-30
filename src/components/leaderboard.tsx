@@ -2,6 +2,8 @@ import Link from "next/link";
 import type { LeaderboardRow, RecentCompletion } from "@/lib/leaderboard";
 import type { AccoladeCard } from "@/lib/accolades/types";
 import { AccoladeStrip } from "@/components/accolades";
+import { CardChip } from "@/components/student-card";
+import type { CardClass } from "@/lib/cards/art";
 
 const MEDALS = ["🥇", "🥈", "🥉"];
 
@@ -23,6 +25,7 @@ export function Leaderboard({
   currentUserId,
   accolades = {},
   badgeTokens,
+  cardClasses,
 }: {
   rows: LeaderboardRow[];
   recent: RecentCompletion[];
@@ -32,6 +35,8 @@ export function Leaderboard({
   accolades?: Record<string, AccoladeCard[]>;
   /** Signed one-time tokens per student and accolade (students only). */
   badgeTokens?: Record<string, Record<string, string>>;
+  /** Identity card class per student (display only; never affects ranking). */
+  cardClasses?: Record<string, CardClass>;
 }) {
   return (
     <section className="grid grid-cols-1 gap-6 lg:grid-cols-[1.4fr_1fr]">
@@ -68,6 +73,11 @@ export function Leaderboard({
                           {r.name}
                         </Link>
                         {me && <span className="ml-1.5 text-xs font-semibold text-gold-700">(you)</span>}
+                        {cardClasses?.[r.id] && (
+                          <span className="ml-1.5">
+                            <CardChip cls={cardClasses[r.id]} />
+                          </span>
+                        )}
                       </p>
                       <AccoladeStrip cards={accolades[r.id] ?? []} studentName={r.name} size={28} tokens={badgeTokens?.[r.id]} />
                     </div>

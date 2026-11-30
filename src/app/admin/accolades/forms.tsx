@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { FormAlert, SubmitButton } from "@/components/form-bits";
-import { awardHiddenGem, changeDeadline, recheckNow, runBackfill } from "./actions";
+import { awardHiddenGem, changeDeadline, recheckNow, runBackfill, updateCardThresholds } from "./actions";
 
 export function EngineButtons({ initialized }: { initialized: boolean }) {
   const [backfillState, backfill] = useActionState(runBackfill, null);
@@ -83,6 +83,33 @@ export function DeadlineForm({ accoladeId, expired, term }: { accoladeId: string
       <FormAlert state={state} />
       <SubmitButton className="btn btn-outline btn-sm" pendingText="Saving…" confirmMessage="Save this deadline change? It is recorded permanently in the audit log.">
         {expired ? "Start new term" : "Save new deadline"}
+      </SubmitButton>
+    </form>
+  );
+}
+
+export function CardThresholdsForm({ values }: { values: Record<string, number> }) {
+  const [state, action] = useActionState(updateCardThresholds, null);
+  const rows = [
+    ["silver", "Silver"],
+    ["gold", "Gold"],
+    ["diamond", "Diamond"],
+    ["mythic", "Mythic"],
+  ] as const;
+  return (
+    <form action={action} className="space-y-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {rows.map(([id, label]) => (
+          <label key={id} className="text-sm">
+            <span className="label">{label}</span>
+            <input id={`card-${id}`} name={id} type="number" min={1} max={100} defaultValue={values[id]} required className="input" />
+          </label>
+        ))}
+      </div>
+      <p className="text-xs text-ink-500">Distinct accolade types ever earned. Bronze is the starting card. Cards never move down a class.</p>
+      <FormAlert state={state} />
+      <SubmitButton className="btn btn-outline btn-sm" pendingText="Saving…" confirmMessage="Save new card thresholds? Cards that now qualify are upgraded immediately; no card is downgraded.">
+        Save thresholds
       </SubmitButton>
     </form>
   );

@@ -160,3 +160,22 @@ export async function changeDeadline(_prev: ActionState, formData: FormData): Pr
   done();
   return { success: action === "new_term" ? `New term "${term}" started.` : "Deadline updated and recorded." };
 }
+
+// ---------------- Identity card class thresholds ----------------
+
+export async function updateCardThresholds(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const classes = ["silver", "gold", "diamond", "mythic"] as const;
+  const values = classes.map((c) => Number(formData.get(c)));
+  if (values.some((v) => !Number.isInteger(v) || v < 1 || v > 100)) return { error: "Each threshold must be a whole number from 1 to 100." };
+  for (let i = 1; i < values.length; i++) if (values[i] <= values[i - 1]) return { error: "Each class must need more accolades than the one before it." };
+  const db = createAdminClient();
+  for (let i = 0; i < classes.length; i++) {
+    const { error } = await db.from("card_classes").update({ min_distinct: values[i] }).eq("class", classes[i]);
+    if (error) return { error: `Could not save: ${error.message}` };
+  }
+  // Lower thresholds can upgrade cards straight away; cards are never downgraded.
+  await runAccoladeEngine({ wait: true });
+  done();
+  return { success: "Card thresholds saved. Existing cards keep their class; any new upgrades have been applied." };
+}
