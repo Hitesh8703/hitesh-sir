@@ -113,7 +113,7 @@ export default async function AdminOverviewPage() {
       </section>
 
       <Leaderboard rows={leaderboard.rows} recent={leaderboard.recent} totalPapers={papers.length} accolades={heldOnly(board)}
-        cardClasses={Object.fromEntries(Object.values(cardsBundle.cards).map((c) => [c.studentId, c.cls]))}
+        cards={cardsBundle.cards}
       />
 
       <section className="grid gap-6 lg:grid-cols-2">

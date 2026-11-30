@@ -107,7 +107,7 @@ export default async function DashboardPage({
             currentUserId={user.id}
             accolades={heldOnly(board)}
             badgeTokens={badgeTokens(user.id, heldOnly(board))}
-            cardClasses={Object.fromEntries(Object.values(cardsBundle.cards).map((c) => [c.studentId, c.cls]))}
+            cards={cardsBundle.cards}
           />
 
           {continueWith.length > 0 && (

@@ -2,8 +2,8 @@ import Link from "next/link";
 import type { LeaderboardRow, RecentCompletion } from "@/lib/leaderboard";
 import type { AccoladeCard } from "@/lib/accolades/types";
 import { AccoladeStrip } from "@/components/accolades";
-import { CardChip } from "@/components/student-card";
-import type { CardClass } from "@/lib/cards/art";
+import { CardPeek } from "@/components/card-peek";
+import type { StudentCardData } from "@/components/student-card";
 
 const MEDALS = ["🥇", "🥈", "🥉"];
 
@@ -25,7 +25,7 @@ export function Leaderboard({
   currentUserId,
   accolades = {},
   badgeTokens,
-  cardClasses,
+  cards,
 }: {
   rows: LeaderboardRow[];
   recent: RecentCompletion[];
@@ -36,7 +36,7 @@ export function Leaderboard({
   /** Signed one-time tokens per student and accolade (students only). */
   badgeTokens?: Record<string, Record<string, string>>;
   /** Identity card class per student (display only; never affects ranking). */
-  cardClasses?: Record<string, CardClass>;
+  cards?: Record<string, StudentCardData>;
 }) {
   return (
     <section className="grid grid-cols-1 gap-6 lg:grid-cols-[1.4fr_1fr]">
@@ -75,9 +75,9 @@ export function Leaderboard({
                           </Link>
                           {me && <span className="ml-1.5 text-xs font-semibold text-gold-700">(you)</span>}
                         </span>
-                        {cardClasses?.[r.id] && (
+                        {cards?.[r.id] && (
                           <span className="shrink-0">
-                            <CardChip cls={cardClasses[r.id]} />
+                            <CardPeek data={cards[r.id]} />
                           </span>
                         )}
                       </p>
