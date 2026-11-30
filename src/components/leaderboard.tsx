@@ -68,13 +68,15 @@ export function Leaderboard({
                       {medal ?? i + 1}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate pt-1 font-medium">
-                        <Link href={`/accolades?student=${r.id}`} className="hover:text-gold-700 hover:underline" title={`See ${r.name}'s accolades`}>
-                          {r.name}
-                        </Link>
-                        {me && <span className="ml-1.5 text-xs font-semibold text-gold-700">(you)</span>}
+                      <p className="flex min-w-0 items-center gap-1.5 pt-1 font-medium">
+                        <span className="min-w-0 truncate">
+                          <Link href={`/accolades?student=${r.id}`} className="hover:text-gold-700 hover:underline" title={`See ${r.name}'s accolades and card`}>
+                            {r.name}
+                          </Link>
+                          {me && <span className="ml-1.5 text-xs font-semibold text-gold-700">(you)</span>}
+                        </span>
                         {cardClasses?.[r.id] && (
-                          <span className="ml-1.5">
+                          <span className="shrink-0">
                             <CardChip cls={cardClasses[r.id]} />
                           </span>
                         )}
