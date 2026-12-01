@@ -5,8 +5,8 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
 /*
- * Keeps identity cards (and the leaderboard class chips) in step with the database without
- * a manual refresh. It listens for card changes over Supabase Realtime (Row Level Security
+ * Keeps identity cards, leaderboard class chips and accolade rarity in step with the database
+ * without a manual refresh. It listens for card and rarity changes over Supabase Realtime (Row Level Security
  * still applies) and then re-reads the page from the server, so what is shown is always the
  * authoritative value, never a guess made in the browser. It also re-reads after the
  * connection comes back and when the tab returns after being away, so nothing is missed.
@@ -26,6 +26,7 @@ export function CardLive() {
     const channel = supabase
       .channel("student-cards-live")
       .on("postgres_changes", { event: "*", schema: "public", table: "student_cards" }, refresh)
+      .on("postgres_changes", { event: "*", schema: "public", table: "accolade_rarity" }, refresh)
       .subscribe((status) => {
         if (status !== "SUBSCRIBED") return;
         if (subscribedOnce) refresh(); // reconnected: catch up on anything missed meanwhile

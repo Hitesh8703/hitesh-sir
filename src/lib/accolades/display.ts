@@ -2,6 +2,7 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { evaluateAccolades } from "./evaluate";
 import { ensureAccoladesFresh, loadEngineData, type AccoladeDef } from "./engine";
+import { loadClassification, rarityOf, type Classification } from "./classification";
 import type { AccoladeCard } from "./types";
 
 /*
@@ -10,7 +11,8 @@ import type { AccoladeCard } from "./types";
  * Returns names, accolades and dates only (no emails or account details).
  */
 
-function toCard(def: AccoladeDef): Omit<AccoladeCard, "held" | "everEarned" | "statusText"> {
+function toCard(def: AccoladeDef, cls: Classification): Omit<AccoladeCard, "held" | "everEarned" | "statusText"> {
+  const r = rarityOf(cls, def.id);
   return {
     id: def.id,
     name: def.name,
@@ -18,7 +20,12 @@ function toCard(def: AccoladeDef): Omit<AccoladeCard, "held" | "everEarned" | "s
     description: def.description,
     criteria: def.criteria,
     kind: def.kind,
-    rarity: def.rarity,
+    primaryType: cls.primaryType.get(def.id) ?? def.kind,
+    tags: cls.tags.get(def.id) ?? [],
+    rarity: r.rarity,
+    holders: r.holders,
+    eligible: r.eligible,
+    ownershipPct: r.pct,
     artwork: def.artwork,
     manualOnly: def.manual_only,
     secret: def.secret,
@@ -57,15 +64,17 @@ export async function loadAccoladeBoard(): Promise<AccoladeBoard> {
     const { input, defs, rows } = await loadEngineData(db);
     const { ranked, byStudent } = evaluateAccolades(input);
     const enabled = defs.filter((d) => d.is_enabled);
+    const cls = await loadClassification(defs, db);
     const rowOf = new Map(rows.map((r) => [`${r.student_id}|${r.accolade_id}`, r]));
 
     const cards: Record<string, AccoladeCard[]> = {};
     for (const s of input.students) {
       const ev = byStudent.get(s.id)!;
-      // The secret accolade is invisible on a student's profile until THEY have earned it.
-      // Accolades of another semester are shown only to students who already earned them.
+      // Secret (hidden) accolades are invisible on a student's profile until THEY have earned
+      // them: no name, artwork, rarity, progress or empty slot. Accolades of another semester
+      // are shown only to students who already earned them.
       cards[s.id] = enabled
-        .filter((def) => (!def.secret && !ev.notApplicable.has(def.id)) || rowOf.has(`${s.id}|${def.id}`))
+        .filter((def) => (!def.secret && !cls.hidden.has(def.id) && !ev.notApplicable.has(def.id)) || rowOf.has(`${s.id}|${def.id}`))
         .map((def) => {
         const row = rowOf.get(`${s.id}|${def.id}`);
         const held = !!row?.is_active;
@@ -77,7 +86,7 @@ export async function loadAccoladeBoard(): Promise<AccoladeBoard> {
               ? ev.notHeldReason[def.id]
               : "Not earned yet";
         return {
-          ...toCard(def),
+          ...toCard(def, cls),
           held,
           everEarned: !!row,
           statusText,

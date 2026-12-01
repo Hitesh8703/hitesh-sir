@@ -5,13 +5,23 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { EmptyState, PageHeader, StatCard } from "@/components/ui";
 import { SubmitButton } from "@/components/form-bits";
 import { RARITY_STYLE, formatWhen, type Rarity } from "@/lib/accolades/types";
+import { loadClassification, rarityOf } from "@/lib/accolades/classification";
+import { RarityMedal, RarityPill, TypeAndTags } from "@/components/rarity-medal";
 import { MASTERY_CATEGORY } from "@/lib/accolades/evaluate";
 import { loadDeadlineData, type AccoladeDef } from "@/lib/accolades/engine";
-import { revokeHiddenGem, setAccoladeEnabled, setSubjectLink } from "./actions";
-import { ArtworkForm, CardThresholdsForm, DeadlineForm, EngineButtons, HiddenGemForm, MasteryAccoladeForm } from "./forms";
+import { deleteAccoladeTag, revokeHiddenGem, setAccoladeEnabled, setSubjectLink } from "./actions";
+import { ArtworkForm, CardThresholdsForm, ClassificationForm, DeadlineForm, EngineButtons, HiddenGemForm, MasteryAccoladeForm, NewTagForm, RarityRecheckButton } from "./forms";
 
 export const metadata: Metadata = { title: "Accolades" };
 export const maxDuration = 60;
+
+type RarityHistoryRow = {
+  id: number; accolade_id: string; previous_rarity: string | null; new_rarity: string; previous_holders: number | null;
+  new_holders: number; eligible: number; ownership_pct: number | string | null; reason: string; created_at: string;
+};
+
+const DISTRIBUTION: Rarity[] = ["one_of_a_kind", "mythical", "legendary", "exceptional", "rare", "uncommon", "common", "unowned", "unavailable"];
+const rarityLabel = (r: string | null) => (r && r in RARITY_STYLE ? RARITY_STYLE[r as Rarity].label : "—");
 
 type EventRow = { id: number; student_id: string; accolade_id: string; event: string; via: string; reason: string | null; created_at: string };
 
@@ -68,6 +78,25 @@ export default async function AdminAccoladesPage() {
   const { data: termRows, error: termErr } = await db.from("academic_terms").select("id, name, is_current, closed_at").order("created_at");
   const openTerms = ((termRows ?? []) as { id: string; name: string; is_current: boolean; closed_at: string | null }[]).filter((t) => !t.closed_at);
   const openSubjects = ((subjects ?? []) as { id: string; name: string; archived_at?: string | null }[]).filter((s) => !s.archived_at);
+  const cls = await loadClassification(defs, db);
+  const [{ data: historyRows }, { data: everyone }] = await Promise.all([
+    db.from("accolade_rarity_history")
+      .select("id, accolade_id, previous_rarity, new_rarity, previous_holders, new_holders, eligible, ownership_pct, reason, created_at")
+      .order("id", { ascending: false })
+      .limit(400),
+    db.from("profiles").select("id, full_name, status").eq("role", "student"),
+  ]);
+  const rarityHistory = (historyRows ?? []) as RarityHistoryRow[];
+  const studentName = new Map((everyone ?? []).map((p) => [p.id as string, `${p.full_name as string}${p.status === "active" ? "" : " (inactive)"}`]));
+  const activeAll = new Set((everyone ?? []).filter((p) => p.status === "active").map((p) => p.id as string));
+  /** Who counts as a holder for rarity: permanent = on record, dynamic = active students holding it now. */
+  const rarityHolders = (d: AccoladeDef) =>
+    holders
+      .filter((h) => h.accolade_id === d.id && h.is_active && studentName.has(h.student_id) && (d.kind !== "dynamic" || activeAll.has(h.student_id)))
+      .map((h) => studentName.get(h.student_id)!)
+      .sort((a, b) => a.localeCompare(b));
+  const enabledDefs = defs.filter((d) => d.is_enabled);
+  const distribution = DISTRIBUTION.map((r) => ({ r, n: enabledDefs.filter((d) => rarityOf(cls, d.id).rarity === r).length })).filter((x) => x.n > 0);
 
   return (
     <div className="space-y-10">
@@ -227,6 +256,92 @@ export default async function AdminAccoladesPage() {
         </section>
       )}
 
+      <section className="card space-y-5 p-6">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="font-display text-xl font-semibold">Rarity &amp; classification</h2>
+            <p className="max-w-3xl text-sm text-ink-600">
+              Rarity is calculated automatically from how many active students hold each accolade, and updates by itself whenever
+              someone earns or loses one or a student joins or is disabled. It can&apos;t be set by hand. Permanent accolades count
+              everyone who earned them (even students who later became inactive); dynamic ones count active students holding them right now.
+              Exactly one holder is always One of a Kind.
+            </p>
+            <p className="mt-2 text-xs text-ink-500">
+              Common: over 60% · Uncommon: over 30% up to 60% · Rare: over 10% up to 30% · Exceptional: over 3% up to 10% · Legendary: over 1% up to 3% · Mythical: up to 1% · One of a Kind: exactly one holder
+            </p>
+          </div>
+          {cls.installed && <RarityRecheckButton />}
+        </div>
+        {!cls.installed ? (
+          <p className="rounded-2xl border border-gold-300 bg-gold-200/30 p-4 text-sm">
+            Run <code>supabase/accolades-5.sql</code> in Supabase → SQL Editor to switch on live rarity and tags.
+          </p>
+        ) : (
+          <>
+            <div className="flex flex-wrap gap-x-4 gap-y-2">
+              {distribution.map(({ r, n }) => (
+                <span key={r} className="inline-flex items-center gap-1.5 text-sm">
+                  <RarityPill rarity={r} /> <strong>{n}</strong>
+                </span>
+              ))}
+            </div>
+            <div className="space-y-3">
+              <h3 className="font-semibold">Tags</h3>
+              <ul className="flex flex-wrap gap-2 text-sm">
+                {cls.allTags.map((t) => (
+                  <li key={t.id} className="inline-flex items-center gap-2 rounded-full border border-ink-200 py-1 pr-1 pl-3" title={t.description}>
+                    <span className="font-medium">{t.label}</span>
+                    <span className="text-xs text-ink-500">{[...cls.tags.values()].filter((l) => l.some((x) => x.id === t.id)).length}</span>
+                    {t.builtin ? (
+                      <span className="rounded-full bg-ink-100 px-2 py-0.5 text-[10px] font-semibold text-ink-600">built-in</span>
+                    ) : (
+                      <form action={deleteAccoladeTag}>
+                        <input type="hidden" name="id" value={t.id} />
+                        <SubmitButton className="btn btn-ghost btn-sm text-xs" pendingText="…" confirmMessage={`Delete the tag "${t.label}"? It is removed from every accolade.`}>
+                          Delete
+                        </SubmitButton>
+                      </form>
+                    )}
+                  </li>
+                ))}
+              </ul>
+              <NewTagForm />
+            </div>
+            <details className="rounded-2xl border border-ink-200 p-4 text-sm">
+              <summary className="cursor-pointer font-semibold">Rarity history (latest {rarityHistory.length})</summary>
+              <div className="mt-3 overflow-x-auto">
+                <table className="w-full min-w-[720px] text-left">
+                  <thead className="text-xs text-ink-500 uppercase">
+                    <tr>
+                      <th className="py-2 pr-3">When</th>
+                      <th className="py-2 pr-3">Accolade</th>
+                      <th className="py-2 pr-3">Rarity</th>
+                      <th className="py-2 pr-3">Holders</th>
+                      <th className="py-2 pr-3">Eligible</th>
+                      <th className="py-2 pr-3">Share</th>
+                      <th className="py-2">Why</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-ink-100">
+                    {rarityHistory.map((h) => (
+                      <tr key={h.id} className={h.previous_rarity && h.previous_rarity !== h.new_rarity ? "bg-gold-200/20" : ""}>
+                        <td className="py-1.5 pr-3 whitespace-nowrap text-ink-600">{formatWhen(h.created_at)}</td>
+                        <td className="py-1.5 pr-3 font-medium">{accName.get(h.accolade_id) ?? h.accolade_id}</td>
+                        <td className="py-1.5 pr-3">{h.previous_rarity && h.previous_rarity !== h.new_rarity ? `${rarityLabel(h.previous_rarity)} → ` : ""}{rarityLabel(h.new_rarity)}</td>
+                        <td className="py-1.5 pr-3">{h.previous_holders != null && h.previous_holders !== h.new_holders ? `${h.previous_holders} → ` : ""}{h.new_holders}</td>
+                        <td className="py-1.5 pr-3">{h.eligible}</td>
+                        <td className="py-1.5 pr-3">{h.ownership_pct == null ? "—" : `${Number(Number(h.ownership_pct).toFixed(2))}%`}</td>
+                        <td className="py-1.5 text-ink-600">{h.reason}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </details>
+          </>
+        )}
+      </section>
+
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-display text-xl font-semibold">All accolades</h2>
@@ -234,24 +349,72 @@ export default async function AdminAccoladesPage() {
         </div>
         <ul className="grid gap-3 lg:grid-cols-2">
           {defs.map((d) => {
-            const style = RARITY_STYLE[d.rarity as Rarity];
             const isSubject = d.category === MASTERY_CATEGORY;
+            const r = rarityOf(cls, d.id);
+            const deadline = deadlineRows.find((x) => x.accolade_id === d.id);
+            const availability = !d.is_enabled
+              ? "Switched off"
+              : deadline
+                ? deadline.closed
+                  ? `Expired ${formatWhen(deadline.deadline)} (holders kept)`
+                  : `Open until ${formatWhen(deadline.deadline)}`
+                : "Available";
+            const owners = rarityHolders(d);
+            const history = rarityHistory.filter((h) => h.accolade_id === d.id).slice(0, 12);
             return (
               <li key={d.id} className={`card flex gap-4 p-4 ${d.is_enabled ? "" : "opacity-60"}`}>
-                {/* eslint-disable-next-line @next/next/no-img-element -- local SVG artwork */}
-                <img src={d.artwork} alt={d.name} width={64} height={64} loading="lazy" className={`size-16 shrink-0 rounded-full ${d.is_enabled ? "" : "grayscale"}`} />
+                <span className="shrink-0 pt-1">
+                  <RarityMedal src={d.artwork} alt={d.name} size={64} rarity={r.rarity} dim={!d.is_enabled} />
+                </span>
                 <div className="min-w-0 flex-1 text-sm">
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="font-semibold">{d.name}</p>
-                    <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ${style.pill}`}>{style.label}</span>
-                    <span className="rounded-full bg-ink-100 px-2 py-0.5 text-[11px] font-semibold text-ink-700">
-                      {d.manual_only ? "Manual" : d.kind === "dynamic" ? "Dynamic" : "Permanent"}
-                    </span>
+                    {cls.installed && <RarityPill rarity={r.rarity} className="acc-pill-sm" />}
+                    {d.manual_only && <span className="rounded-full bg-ink-100 px-2 py-0.5 text-[11px] font-semibold text-ink-700">Manual</span>}
+                  </div>
+                  <div className="mt-1.5">
+                    <TypeAndTags primaryType={cls.primaryType.get(d.id) ?? d.kind} tags={cls.tags.get(d.id) ?? []} />
                   </div>
                   <p className="mt-1 text-ink-600">{d.criteria}</p>
                   <p className="mt-1.5 text-xs text-ink-500">
-                    Held now by <strong className="text-ink-800">{heldCount(d.id)}</strong> · ever earned by {everCount(d.id)}
+                    {cls.installed && (
+                      <>
+                        Rarity count: <strong className="text-ink-800">{r.holders}</strong> holder{r.holders === 1 ? "" : "s"} of{" "}
+                        <strong className="text-ink-800">{r.eligible}</strong> eligible
+                        {r.pct != null && <> ({Number(r.pct.toFixed(2))}%)</>}
+                        {" · "}
+                      </>
+                    )}
+                    Held now by {heldCount(d.id)} · ever earned by {everCount(d.id)} · {availability}
                   </p>
+                  {cls.installed && (
+                    <ClassificationForm
+                      id={d.id}
+                      kind={d.kind}
+                      primaryType={cls.primaryType.get(d.id) ?? d.kind}
+                      tags={(cls.tags.get(d.id) ?? []).map((t) => t.id)}
+                      allTags={cls.allTags}
+                      lockedSecret={d.secret}
+                    />
+                  )}
+                  {cls.installed && (owners.length > 0 || history.length > 0) && (
+                    <details className="mt-2 rounded-xl border border-ink-200 p-2.5 text-xs">
+                      <summary className="cursor-pointer font-semibold text-ink-700">Holders &amp; rarity history</summary>
+                      <p className="mt-2 text-ink-600">
+                        <span className="font-semibold text-ink-800">Counted holders ({owners.length}):</span> {owners.join(", ") || "none"}
+                      </p>
+                      {history.length > 0 && (
+                        <ul className="mt-2 space-y-1 text-ink-600">
+                          {history.map((h) => (
+                            <li key={h.id}>
+                              {formatWhen(h.created_at)} · {h.previous_rarity && h.previous_rarity !== h.new_rarity ? `${rarityLabel(h.previous_rarity)} → ` : ""}
+                              <strong className="text-ink-800">{rarityLabel(h.new_rarity)}</strong> · {h.new_holders}/{h.eligible} · {h.reason}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </details>
+                  )}
                   {!d.is_enabled && !d.backfilled_at && (
                     <p className="mt-1 text-xs font-semibold text-amber-700">
                       New · waiting for its artwork. Switching it on also checks everyone&apos;s history for it.

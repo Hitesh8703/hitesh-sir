@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { RARITY_STYLE, formatWhen, type AccoladeCard } from "@/lib/accolades/types";
+import { formatWhen, ownershipText, type AccoladeCard } from "@/lib/accolades/types";
+import { RarityMedal, RarityPill, TypeAndTags } from "@/components/rarity-medal";
 import { reportInteraction } from "@/app/(student)/accolade-actions";
 
 /** Tells the server (with its signed one-time token) that the student really opened this. */
@@ -41,21 +42,9 @@ function timeLeft(iso: string) {
   return h >= 1 ? `${h} h ${m} min left` : `${m} min left`;
 }
 
-/** Small round accolade image. */
+/** Round accolade artwork inside the frame of its current (live) rarity. */
 export function AccoladeArt({ card, size, dim = false }: { card: AccoladeCard; size: number; dim?: boolean }) {
-  return (
-    // eslint-disable-next-line @next/next/no-img-element -- small local SVGs; next/image adds nothing here
-    <img
-      src={card.artwork}
-      alt={card.name}
-      width={size}
-      height={size}
-      loading="lazy"
-      decoding="async"
-      className={`block rounded-full ${dim ? "opacity-40 grayscale" : ""}`}
-      style={{ width: size, height: size }}
-    />
-  );
+  return <RarityMedal src={card.artwork} alt={card.name} size={size} rarity={card.rarity} dim={dim} />;
 }
 
 /** Detail popup for one accolade of one student. */
@@ -76,7 +65,6 @@ export function AccoladeDialog({
     if (!card && d.open) d.close();
   }, [card]);
 
-  const rarity = card ? RARITY_STYLE[card.rarity] : null;
   return (
     <dialog
       ref={ref}
@@ -87,7 +75,7 @@ export function AccoladeDialog({
       aria-labelledby="accolade-title"
       className="m-auto w-[min(92vw,30rem)] rounded-3xl border-0 bg-white p-0 text-ink-900 shadow-2xl backdrop:bg-ink-950/60 backdrop:backdrop-blur-sm"
     >
-      {card && rarity && (
+      {card && (
         <div className="max-h-[85dvh] overflow-y-auto">
           <div className="relative flex flex-col items-center bg-gradient-to-b from-ink-900 to-ink-800 px-6 pt-8 pb-6 text-center text-white">
             <button
@@ -99,19 +87,21 @@ export function AccoladeDialog({
             >
               ×
             </button>
-            <div className={`rounded-full p-1 ring-4 ${rarity.ring} ${card.held ? "" : "opacity-80"}`}>
+            <div className={card.held ? "" : "opacity-90"}>
               <AccoladeArt card={card} size={168} dim={!card.everEarned} />
             </div>
-            <p className="mt-4 text-xs font-semibold tracking-widest text-gold-300 uppercase">{card.category}</p>
+            <p className="mt-5 text-xs font-semibold tracking-widest text-gold-300 uppercase">{card.category}</p>
             <h2 id="accolade-title" className="mt-1 font-display text-2xl font-semibold">
               {card.name}
             </h2>
-            <div className="mt-3 flex flex-wrap justify-center gap-2 text-xs font-semibold">
-              <span className={`rounded-full px-2.5 py-1 ring-1 ${rarity.pill}`}>{rarity.label}</span>
-              <span className="rounded-full bg-white/10 px-2.5 py-1 ring-1 ring-white/20">
-                {card.manualOnly ? "Special · awarded by Hitesh Sir" : card.kind === "dynamic" ? "Dynamic · can be lost" : "Permanent"}
-              </span>
+            <div className="mt-3">
+              <RarityPill rarity={card.rarity} />
             </div>
+            <p className="mt-1.5 text-xs text-white/70">{ownershipText(card)}</p>
+            <div className="mt-3">
+              <TypeAndTags primaryType={card.primaryType} tags={card.tags} onDark />
+            </div>
+            {card.manualOnly && <p className="mt-2 text-xs text-white/70">Awarded personally by Hitesh Sir.</p>}
           </div>
 
           <div className="space-y-5 p-6 text-sm">
@@ -278,6 +268,7 @@ export function AccoladeCollection({
               <AccoladeArt card={c} size={72} dim={state === "locked" || state === "closed"} />
             </span>
             <span className={`text-xs font-semibold leading-tight ${state === "locked" || state === "closed" ? "text-ink-400" : ""}`}>{c.name}</span>
+            {(state === "held" || state === "before") && <RarityPill rarity={c.rarity} className="acc-pill-sm" />}
             {state === "before" && <span className="text-[10px] font-medium text-amber-700">Not currently held</span>}
             {state === "locked" && c.deadline && (
               <span className="rounded-full bg-gold-200/50 px-2 py-0.5 text-[10px] font-semibold text-gold-700">

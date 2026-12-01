@@ -1,0 +1,243 @@
+/*
+ * Accolade rarity treatments. The original medal artwork is never changed: each rarity
+ * only changes the metal frame AROUND it. Quiet at Common, richer at every step, and
+ * unmistakable at One of a Kind. No neon, no glow; motion only at the top two levels
+ * and switched off for reduced motion.
+ */
+
+@property --acc-a {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.acc-medal {
+  --p: max(2px, calc(var(--s) * 0.055));
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  width: var(--s);
+  height: var(--s);
+  padding: var(--p);
+  border-radius: 9999px;
+  isolation: isolate;
+  background: #e7eaee;
+}
+.acc-medal > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 9999px;
+}
+.acc-medal[data-dim="true"] > img {
+  opacity: 0.4;
+  filter: grayscale(1);
+}
+.acc-medal[data-dim="true"] {
+  filter: saturate(0.35);
+}
+.acc-medal::before,
+.acc-medal::after {
+  content: none;
+  pointer-events: none;
+}
+
+/* Common: understated, clean brushed silver. */
+.acc-medal-common {
+  background: linear-gradient(150deg, #eef0f2 0%, #b9bec5 45%, #e3e6e9 70%, #a3a9b1 100%);
+  box-shadow: 0 0 0 1px rgba(15, 27, 45, 0.12);
+}
+
+/* Uncommon: refined steel with a fine inner bevel. */
+.acc-medal-uncommon {
+  background: conic-gradient(from 200deg, #dfe5ea, #8f9ba8, #f2f5f7, #7c8896, #dfe5ea);
+  box-shadow: 0 0 0 1px rgba(15, 27, 45, 0.2), inset 0 0 0 1px rgba(255, 255, 255, 0.6);
+}
+
+/* Rare: polished gold, bevelled. */
+.acc-medal-rare {
+  background: linear-gradient(150deg, #f7e6ad 0%, #c4973c 40%, #f1d68a 58%, #9a7126 100%);
+  box-shadow: 0 0 0 1px rgba(110, 80, 25, 0.5), inset 0 0 0 1px rgba(255, 248, 220, 0.65);
+}
+
+/* Exceptional: layered metal, an outer gilt line and an inner hairline. */
+.acc-medal-exceptional {
+  background: conic-gradient(from 0deg, #f3e2b3, #a07a35, #fbf0d2, #86622a, #e9cf8e, #a07a35, #f3e2b3);
+  box-shadow: 0 0 0 1px #5e4519, 0 0 0 2.5px #f0dca6, 0 0 0 3.5px rgba(94, 69, 25, 0.6);
+}
+.acc-medal-exceptional::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--p) * 0.45);
+  border-radius: 9999px;
+  border: 1px solid rgba(40, 28, 10, 0.55);
+}
+
+/* Legendary: soft holographic accents on pale gold. */
+.acc-medal-legendary {
+  background: conic-gradient(from 30deg, #e8d7a8, #bcd9d4, #d8c8ea, #f0dcae, #b8d2e6, #e8d7a8);
+  box-shadow: 0 0 0 1px rgba(90, 80, 110, 0.5), 0 0 0 2.5px rgba(255, 255, 255, 0.95), 0 0 0 3.5px rgba(120, 100, 60, 0.5);
+}
+.acc-medal-legendary::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--p) * 0.45);
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 0 0 1px rgba(90, 80, 110, 0.35);
+}
+
+/* Mythical: deep iridescence that slowly turns, inside a gold line. */
+.acc-medal-mythical {
+  background: conic-gradient(from var(--acc-a), #4b3b78, #2c7a83, #8a6bb8, #c9a55c, #3d5f9a, #4b3b78);
+  box-shadow: 0 0 0 1px rgba(30, 20, 50, 0.65), 0 0 0 2.5px #d9c48f, 0 0 0 3.5px rgba(30, 20, 50, 0.55);
+  animation: acc-turn 16s linear infinite;
+}
+.acc-medal-mythical::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--p) * 0.4);
+  border-radius: 9999px;
+  border: 1px solid rgba(233, 211, 150, 0.85);
+}
+
+/* One of a Kind: black enamel, triple gold lines, a crown star and a slow light sweep. */
+.acc-medal-one_of_a_kind {
+  background:
+    linear-gradient(115deg, transparent 38%, rgba(255, 228, 160, 0.42) 50%, transparent 62%) 0 0 / 260% 100% no-repeat,
+    linear-gradient(150deg, #262016, #0c0a07 60%, #2a2318);
+  box-shadow: 0 0 0 1.5px #d4b062, 0 0 0 3px #14110c, 0 0 0 4px #c9a24f;
+  animation: acc-sweep 7s ease-in-out infinite;
+}
+.acc-medal-one_of_a_kind::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--p) * 0.35);
+  border-radius: 9999px;
+  border: 1px solid #e6c776;
+}
+.acc-medal-one_of_a_kind::after {
+  content: "";
+  position: absolute;
+  top: calc(var(--p) * -1.15 - 3px);
+  left: 50%;
+  width: max(8px, calc(var(--s) * 0.13));
+  height: max(8px, calc(var(--s) * 0.13));
+  transform: translateX(-50%);
+  background: linear-gradient(160deg, #fbe7a6, #b88a2c);
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  filter: drop-shadow(0 0 0.5px #14110c);
+}
+
+@keyframes acc-turn {
+  to {
+    --acc-a: 360deg;
+  }
+}
+@keyframes acc-sweep {
+  0%, 55% {
+    background-position: 130% 0, 0 0;
+  }
+  100% {
+    background-position: -30% 0, 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .acc-medal-mythical,
+  .acc-medal-one_of_a_kind {
+    animation: none;
+  }
+}
+@media (forced-colors: active) {
+  .acc-medal {
+    background: CanvasText;
+    box-shadow: none;
+  }
+}
+
+/* Rarity chips */
+.acc-pill {
+  --bg: #eef0f3;
+  --fg: #3b4f6e;
+  --b: #d9dee6;
+  --sw: #b4bdcc;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  border-radius: 9999px;
+  padding: 0.3rem 0.7rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--fg);
+  background: var(--bg);
+  box-shadow: inset 0 0 0 1px var(--b);
+}
+.acc-pill::before {
+  content: "";
+  width: 0.62em;
+  height: 0.62em;
+  border-radius: 9999px;
+  background: var(--sw);
+  box-shadow: 0 0 0 1px rgba(15, 27, 45, 0.25);
+}
+.acc-pill-common { --bg: #f1f3f5; --fg: #374151; --b: #c9ced5; --sw: linear-gradient(150deg, #eef0f2, #a3a9b1); }
+.acc-pill-uncommon { --bg: #e8eef3; --fg: #2b3d52; --b: #9fb0c2; --sw: conic-gradient(#dfe5ea, #7c8896, #dfe5ea); }
+.acc-pill-rare { --bg: #fbf1d3; --fg: #6b4d12; --b: #d9b65a; --sw: linear-gradient(150deg, #f7e6ad, #9a7126); }
+.acc-pill-exceptional {
+  --bg: #f6ead0; --fg: #573c10; --b: #a07a35; --sw: conic-gradient(#f3e2b3, #86622a, #f3e2b3);
+  box-shadow: inset 0 0 0 1px var(--b), inset 0 0 0 2.5px #fbf3df, inset 0 0 0 3.5px rgba(160, 122, 53, 0.45);
+}
+.acc-pill-legendary {
+  --fg: #3f3560; --b: #b9a9d6; --sw: conic-gradient(#e8d7a8, #bcd9d4, #d8c8ea, #e8d7a8);
+  background: linear-gradient(90deg, #f5ecd6, #e3eef0, #ece4f5);
+}
+.acc-pill-mythical {
+  --fg: #f3e6c4; --b: #c9a55c; --sw: conic-gradient(#4b3b78, #2c7a83, #8a6bb8, #c9a55c, #4b3b78);
+  background: linear-gradient(90deg, #30264f, #1f4d56);
+}
+.acc-pill-one_of_a_kind {
+  --bg: #14110c; --fg: #f0d68f; --b: #d4b062; --sw: linear-gradient(160deg, #fbe7a6, #b88a2c);
+  letter-spacing: 0.03em;
+  box-shadow: inset 0 0 0 1px var(--b), 0 0 0 1px #14110c;
+}
+.acc-pill-unowned { --bg: #eef0f3; --fg: #5a6b86; --b: #d9dee6; --sw: #d9dee6; }
+
+/* Primary type and classification tags (deliberately quieter than rarity) */
+.acc-type {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 0.5rem;
+  padding: 0.3rem 0.6rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.acc-type-permanent { background: #0f1b2d; color: #fff; }
+.acc-type-dynamic { background: #e6f2ef; color: #14524a; box-shadow: inset 0 0 0 1px #a6d2c8; }
+.acc-type-just_for_fun { background: #fdecef; color: #8a1f35; box-shadow: inset 0 0 0 1px #f2b6c2; }
+.acc-tag {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 9999px;
+  padding: 0.22rem 0.55rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1;
+  color: #3b4f6e;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px #c3cbd8;
+}
+.acc-on-dark .acc-type-permanent { background: #fff; color: #0f1b2d; }
+.acc-on-dark .acc-tag { color: #dfe5ee; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35); }
+.acc-pill.acc-pill-sm {
+  gap: 0.3em;
+  padding: 0.2rem 0.45rem;
+  font-size: 0.625rem;
+}

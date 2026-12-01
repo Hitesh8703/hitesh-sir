@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import type { AccoladeBoard } from "@/lib/accolades/display";
 import { CARD_CLASSES, classFor, formatSerial, type CardClass } from "./art";
 import type { StudentCardData } from "@/components/student-card";
+import { RARITY_RANK } from "@/lib/accolades/types";
 
 /*
  * Student identity cards — trusted server code only.
@@ -83,7 +84,6 @@ export async function syncCards(db: Db = createAdminClient()): Promise<void> {
   }
 }
 
-const RARITY_RANK: Record<string, number> = { secret: 6, exceptional: 5, rare: 4, uncommon: 3, common: 2, warning: 0 };
 const SUBJECTS = ["statistics-specialist", "accounts-ace", "macro-master", "people-person", "marketing-maven"];
 const SEALS = ["completionist", "five-star-student", "hidden-gem"];
 
@@ -116,9 +116,9 @@ export async function loadCards(board: AccoladeBoard): Promise<CardsBundle> {
       const ever = (id: string) => list.some((c) => c.id === id && c.everEarned);
       const held = (id: string) => list.some((c) => c.id === id && c.held);
       const medals = list
-        .filter((c) => c.everEarned && c.rarity !== "warning")
+        .filter((c) => c.everEarned && c.primaryType !== "just_for_fun")
         .sort((a, b) =>
-          (RARITY_RANK[b.rarity] ?? 0) - (RARITY_RANK[a.rarity] ?? 0) ||
+          RARITY_RANK[b.rarity] - RARITY_RANK[a.rarity] ||
           Number(b.held) - Number(a.held) ||
           (b.lastEarnedAt ?? "").localeCompare(a.lastEarnedAt ?? ""),
         )

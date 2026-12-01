@@ -267,3 +267,87 @@ export async function updateCardThresholds(_prev: ActionState, formData: FormDat
   done();
   return { success: "Card thresholds saved. Existing cards keep their class; any new upgrades have been applied." };
 }
+
+// ---------------------------------------------------------------------------------------
+// Classification (primary type + tags). Rarity is never editable: the database calculates it.
+// ---------------------------------------------------------------------------------------
+
+const TYPES = ["permanent", "dynamic", "just_for_fun"] as const;
+
+export async function setAccoladeClassification(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const id = String(formData.get("id") ?? "");
+  const primaryType = String(formData.get("primaryType") ?? "");
+  const wanted = [...new Set(formData.getAll("tags").map(String))];
+  const db = createAdminClient();
+  const { data: def } = await db.from("accolades").select("id, name, kind, secret, primary_type").eq("id", id)
+    .maybeSingle<{ id: string; name: string; kind: "permanent" | "dynamic"; secret: boolean; primary_type: string }>();
+  if (!def) return { error: "That accolade no longer exists." };
+  if (!(TYPES as readonly string[]).includes(primaryType)) return { error: "Choose a primary type." };
+  // The primary type may only describe the accolade's real behaviour (or Just for Fun on top of
+  // it). Changing how it is actually earned or lost would change who holds it, so not here.
+  if (primaryType !== def.kind && primaryType !== "just_for_fun") {
+    return { error: `${def.name} is ${def.kind === "dynamic" ? "lost when the criteria stop being met" : "kept forever once earned"}, so it can only be ${def.kind === "dynamic" ? "Dynamic" : "Permanent"} or Just for Fun.` };
+  }
+  const { data: tagRows } = await db.from("accolade_tags").select("id");
+  const valid = new Set((tagRows ?? []).map((t) => t.id as string));
+  if (wanted.some((t) => !valid.has(t))) return { error: "One of those tags no longer exists. Reload the page and try again." };
+  if (def.secret && !wanted.includes("secret")) return { error: "The secret accolade must stay Secret." };
+
+  const { data: current } = await db.from("accolade_tag_links").select("tag_id").eq("accolade_id", id);
+  const have = new Set((current ?? []).map((r) => r.tag_id as string));
+  const add = wanted.filter((t) => !have.has(t));
+  const remove = [...have].filter((t) => !wanted.includes(t));
+
+  if (primaryType !== def.primary_type) {
+    const { error } = await db.from("accolades").update({ primary_type: primaryType, updated_at: new Date().toISOString() }).eq("id", id);
+    if (error) return { error: "Could not save the primary type." };
+  }
+  if (add.length) {
+    const { error } = await db.from("accolade_tag_links").upsert(add.map((tag_id) => ({ accolade_id: id, tag_id })), { onConflict: "accolade_id,tag_id", ignoreDuplicates: true });
+    if (error) return { error: "Could not add the tags." };
+  }
+  if (remove.length) {
+    const { error } = await db.from("accolade_tag_links").delete().eq("accolade_id", id).in("tag_id", remove);
+    if (error) return { error: "Could not remove the tags." };
+  }
+  if (primaryType === def.primary_type && !add.length && !remove.length) return { success: "No changes." };
+  await adminAudit("accolade_classified", { accolade: def.name, primaryType, added: add, removed: remove });
+  done();
+  return { success: "Saved." };
+}
+
+export async function createAccoladeTag(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const label = String(formData.get("label") ?? "").trim().replace(/\s+/g, " ").slice(0, 40);
+  const description = String(formData.get("description") ?? "").trim().slice(0, 300);
+  if (label.length < 2) return { error: "Give the tag a name (at least 2 characters)." };
+  const id = label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+  if (!/^[a-z][a-z0-9-]{1,39}$/.test(id)) return { error: "Start the tag name with a letter." };
+  const db = createAdminClient();
+  const { error } = await db.from("accolade_tags").insert({ id, label, description, builtin: false, sort_order: 100 });
+  if (error) return { error: error.code === "23505" ? "A tag with that name already exists." : "Could not create the tag." };
+  await adminAudit("accolade_tag_created", { tag: label });
+  done();
+  return { success: `Tag "${label}" created. Tick it on any accolade below.` };
+}
+
+export async function deleteAccoladeTag(formData: FormData) {
+  await requireAdmin();
+  const id = String(formData.get("id") ?? "");
+  const db = createAdminClient();
+  const { data: tag } = await db.from("accolade_tags").select("label, builtin").eq("id", id).maybeSingle<{ label: string; builtin: boolean }>();
+  if (!tag || tag.builtin) return; // built-in tags stay (the database refuses too)
+  await db.from("accolade_tags").delete().eq("id", id);
+  await adminAudit("accolade_tag_deleted", { tag: tag.label });
+  done();
+}
+
+/** Re-runs the rarity calculation for every accolade (it only records real changes). */
+export async function recalcRarityNow(): Promise<ActionState> {
+  await requireAdmin();
+  const { error } = await createAdminClient().rpc("recalc_all_accolade_rarity", { p_reason: "re-checked by admin" });
+  done();
+  if (error) return { error: "Could not recalculate. Has supabase/accolades-5.sql been run?" };
+  return { success: "Rarity re-checked. Anything that had changed is now up to date." };
+}

@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { FormAlert, SubmitButton } from "@/components/form-bits";
-import { awardHiddenGem, changeDeadline, createMasteryAccolade, recheckNow, replaceArtwork, runBackfill, updateCardThresholds } from "./actions";
+import { awardHiddenGem, changeDeadline, createAccoladeTag, createMasteryAccolade, recalcRarityNow, recheckNow, replaceArtwork, runBackfill, setAccoladeClassification, updateCardThresholds } from "./actions";
 
 export function EngineButtons({ initialized }: { initialized: boolean }) {
   const [backfillState, backfill] = useActionState(runBackfill, null);
@@ -189,5 +189,97 @@ export function ArtworkForm({ id, name }: { id: string; name: string }) {
         <FormAlert state={state} />
       </form>
     </details>
+  );
+}
+
+/** Primary type + classification tags of one accolade. Rarity is not editable (calculated). */
+export function ClassificationForm({
+  id,
+  kind,
+  primaryType,
+  tags,
+  allTags,
+  lockedSecret,
+}: {
+  id: string;
+  kind: "permanent" | "dynamic";
+  primaryType: string;
+  tags: string[];
+  allTags: { id: string; label: string; description: string }[];
+  lockedSecret: boolean;
+}) {
+  const [state, action] = useActionState(setAccoladeClassification, null);
+  const real = kind === "dynamic" ? "Dynamic" : "Permanent";
+  return (
+    <details className="mt-2 rounded-xl border border-ink-200 p-2.5 text-xs">
+      <summary className="cursor-pointer font-semibold text-ink-700">Edit type &amp; tags</summary>
+      <form action={action} className="mt-2 space-y-2.5">
+        <input type="hidden" name="id" value={id} />
+        <fieldset>
+          <legend className="font-semibold text-ink-600">Primary type</legend>
+          <div className="mt-1 flex flex-wrap gap-3">
+            {[kind, "just_for_fun"].map((t) => (
+              <label key={t} className="inline-flex items-center gap-1.5">
+                <input type="radio" name="primaryType" value={t} defaultChecked={primaryType === t} />
+                {t === "just_for_fun" ? "Just for Fun" : real}
+              </label>
+            ))}
+          </div>
+          <p className="mt-1 text-ink-500">
+            It is {kind === "dynamic" ? "lost when the criteria stop being met" : "kept forever once earned"}; changing that would change who holds it, so it isn&apos;t offered here.
+          </p>
+        </fieldset>
+        <fieldset>
+          <legend className="font-semibold text-ink-600">Tags</legend>
+          <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1.5">
+            {allTags.map((t) => (
+              <label key={t.id} className="inline-flex items-center gap-1.5" title={t.description}>
+                <input
+                  type="checkbox"
+                  name="tags"
+                  value={t.id}
+                  defaultChecked={tags.includes(t.id)}
+                  disabled={lockedSecret && t.id === "secret"}
+                />
+                {t.label}
+                {lockedSecret && t.id === "secret" && <input type="hidden" name="tags" value="secret" />}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <FormAlert state={state} />
+        <SubmitButton className="btn btn-outline btn-sm" pendingText="Saving…">
+          Save type &amp; tags
+        </SubmitButton>
+      </form>
+    </details>
+  );
+}
+
+export function NewTagForm() {
+  const [state, action] = useActionState(createAccoladeTag, null);
+  return (
+    <form action={action} className="grid gap-2 sm:grid-cols-[12rem_minmax(0,1fr)_auto] sm:items-end">
+      <div>
+        <label htmlFor="tag-label" className="label">New tag name</label>
+        <input id="tag-label" name="label" maxLength={40} required className="input" placeholder="e.g. Fest 2027" />
+      </div>
+      <div>
+        <label htmlFor="tag-desc" className="label">What it means <span className="font-normal text-ink-400">(optional)</span></label>
+        <input id="tag-desc" name="description" maxLength={300} className="input" placeholder="Shown when a student points at the tag" />
+      </div>
+      <SubmitButton className="btn btn-primary" pendingText="Adding…">Add tag</SubmitButton>
+      <div className="sm:col-span-3"><FormAlert state={state} /></div>
+    </form>
+  );
+}
+
+export function RarityRecheckButton() {
+  const [state, action] = useActionState(recalcRarityNow, null);
+  return (
+    <form action={action} className="space-y-2">
+      <SubmitButton className="btn btn-outline btn-sm" pendingText="Re-checking…">Re-check rarity now</SubmitButton>
+      <FormAlert state={state} />
+    </form>
   );
 }
