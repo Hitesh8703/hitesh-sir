@@ -1,8 +1,8 @@
 # Accolades 48 — audit and implementation plan
 
 Status (1 Dec 2026): rules, semesters, admin pages and backfill built and tested (160 unit tests).
-The 16 new accolades are added SWITCHED OFF until their artwork is in public/accolades/<id>.png;
-switching one on runs its historical backfill automatically.
+All 48 accolades are switched on (1 Dec 2026). The 16 new icons are SVG medals from
+scripts/accolade-art.mjs, in the same family as the original 32.
 Decisions taken (1 Dec 2026): The Last Piece = portal-wide · empty subjects are skipped in
 "every subject" checks · the user generates a 2nd sheet for the 6 extra icons.
 
