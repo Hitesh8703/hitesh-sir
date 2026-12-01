@@ -40,6 +40,10 @@ export async function syncCards(db: Db = createAdminClient()): Promise<void> {
     distinct.get(r.student_id)!.add(r.accolade_id);
   }
   const now = new Date().toISOString();
+  // Every card's history starts with Bronze (cards created by the database itself, the
+  // moment a first accolade arrives, get this starting entry here). One idempotent query.
+  const starts = ((cards ?? []) as CardRow[]).map((c) => ({ student_id: c.student_id, from_class: null, to_class: "bronze", distinct_count: 0, via: "automatic" }));
+  if (starts.length) await db.from("card_evolutions").upsert(starts, { onConflict: "student_id,to_class", ignoreDuplicates: true });
   for (const s of (students ?? []) as { id: string }[]) {
     const n = distinct.get(s.id)?.size ?? 0;
     const target = classFor(n, thresholds);
