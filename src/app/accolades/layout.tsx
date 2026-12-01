@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { AppHeader } from "@/components/app-header";
 import { AccoladeToasts } from "@/components/accolade-toasts";
+import { CardLive } from "@/components/card-live";
 import { isAdmin, requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { STUDENT_LINKS, adminLinks } from "@/lib/nav";
@@ -32,6 +33,7 @@ export default async function AccoladesLayout({ children }: { children: React.Re
       />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-10">{children}</main>
       {!admin && <AccoladeToasts unseen={unseen} />}
+      <CardLive />
     </div>
   );
 }

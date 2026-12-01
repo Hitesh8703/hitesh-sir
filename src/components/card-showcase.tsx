@@ -7,17 +7,23 @@ import type { CardClass } from "@/lib/cards/art";
 
 const ORDER: CardClass[] = ["bronze", "silver", "gold", "diamond", "mythic"];
 
-/** Plays the one-time upgrade animation if the student hasn't seen their new class yet. */
+/**
+ * Plays the one-time upgrade animation when the server says the card's class is above the
+ * last class the student has seen. Reacts to fresh server data (e.g. after a live update),
+ * and once dismissed it is recorded as seen on the server, so it never plays again, while a
+ * student who was away sees it once when they next return.
+ */
 export function EvolutionGate({ data, seenClass }: { data: StudentCardData; seenClass: CardClass | null }) {
   const pending = seenClass !== null && ORDER.indexOf(data.cls) > ORDER.indexOf(seenClass);
-  const [open, setOpen] = useState(pending);
-  if (!open || !seenClass) return null;
+  const [dismissedFor, setDismissedFor] = useState<CardClass | null>(null);
+  if (!pending || !seenClass || dismissedFor === data.cls) return null;
   return (
     <CardEvolution
+      key={data.cls}
       data={data}
       from={seenClass}
       onDone={() => {
-        setOpen(false);
+        setDismissedFor(data.cls);
         markCardSeen().catch(() => {});
       }}
     />
