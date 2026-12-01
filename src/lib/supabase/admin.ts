@@ -17,5 +17,11 @@ export function createAdminClient() {
   }
   return createClient(url, secret, {
     auth: { autoRefreshToken: false, persistSession: false },
+    // Always read fresh data. Next.js otherwise reuses identical GET requests made during
+    // one render (memoization), so a second accolade pass in the same request would read
+    // what the database looked like BEFORE the first pass wrote to it. A signal opts out.
+    global: {
+      fetch: (input, init) => fetch(input, { ...init, cache: "no-store", signal: init?.signal ?? new AbortController().signal }),
+    },
   });
 }

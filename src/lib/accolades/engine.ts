@@ -213,7 +213,10 @@ async function evaluateAndApply(db: Db, via: Via): Promise<number> {
       const shouldAward = eligible && !row?.is_active;
       const shouldRevoke = def.kind === "dynamic" && !eligible && !!row?.is_active;
 
+      // History is written only when the database confirms the change really happened, so a
+      // retry or an overlapping pass can never record the same award or loss twice.
       if (shouldAward) {
+        let changed: boolean;
         if (!row) {
           const { error } = await db.from("student_accolades").insert({
             student_id: s.id,
@@ -228,15 +231,19 @@ async function evaluateAndApply(db: Db, via: Via): Promise<number> {
             ...(ev.context[def.id] && def.backfilled_at !== "legacy" ? { context: ev.context[def.id] } : {}),
           });
           if (error && error.code !== "23505") throw new Error(error.message); // 23505 = already exists (never duplicate)
+          changed = !error;
         } else {
-          const { error } = await db
+          const { data, error } = await db
             .from("student_accolades")
             .update({ is_active: true, last_earned_at: now, times_earned: row.times_earned + 1, updated_at: now })
             .eq("student_id", s.id)
             .eq("accolade_id", def.id)
-            .eq("is_active", false);
+            .eq("is_active", false)
+            .select("student_id");
           if (error) throw new Error(error.message);
+          changed = !!data?.length;
         }
+        if (!changed) continue;
         await db.from("accolade_events").insert({
           student_id: s.id,
           accolade_id: def.id,
@@ -247,13 +254,15 @@ async function evaluateAndApply(db: Db, via: Via): Promise<number> {
         changes++;
       } else if (shouldRevoke) {
         const reason = ev.notHeldReason[def.id] ?? "No longer meets the criteria";
-        const { error } = await db
+        const { data, error } = await db
           .from("student_accolades")
           .update({ is_active: false, last_revoked_at: now, revoke_reason: reason, updated_at: now })
           .eq("student_id", s.id)
           .eq("accolade_id", def.id)
-          .eq("is_active", true);
+          .eq("is_active", true)
+          .select("student_id");
         if (error) throw new Error(error.message);
+        if (!data?.length) continue;
         await db.from("accolade_events").insert({ student_id: s.id, accolade_id: def.id, event: "revoked", via: viaFor, reason });
         changes++;
       }
