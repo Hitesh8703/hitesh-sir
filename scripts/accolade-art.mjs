@@ -728,6 +728,300 @@ A["insane-skill-issue"] = medal({
     <circle cx="191" cy="98" r="4.5" fill="url(#mSilver)"/>`,
 });
 
+// ------------------------------------------------------------------ the 16 accolades of part 4
+// Same frame, metals and lighting as the 32 above; one bold central symbol each so they
+// stay readable at 28–40 px. Numbers are drawn as embossed metal shapes (no text or fonts).
+
+/** Embossed metal stroke: dark under-layer, metal face, thin highlight. */
+const emboss = (d, w, face = "url(#mGold)", under = "#5c3a06") =>
+  `<path d="${d}" fill="none" stroke="${under}" stroke-width="${w + 5}" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 2.5)"/>
+   <path d="${d}" fill="none" stroke="${face}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>
+   <path d="${d}" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="${f(w * 0.18)}" stroke-linecap="round" stroke-linejoin="round" transform="translate(-1 -1.5)"/>`;
+const digit = {
+  0: (x, y, w, h) => `M${x + w / 2} ${y} C${x + w * 1.05} ${y} ${x + w} ${y + h} ${x + w / 2} ${y + h} C${x} ${y + h} ${x - w * 0.05} ${y} ${x + w / 2} ${y} Z`,
+  5: (x, y, w, h) => `M${x + w} ${y} L${x + w * 0.12} ${y} L${x} ${y + h * 0.45} C${x + w * 0.35} ${y + h * 0.33} ${x + w * 1.02} ${y + h * 0.36} ${x + w} ${y + h * 0.7} C${x + w * 0.98} ${y + h * 1.02} ${x + w * 0.25} ${y + h * 1.06} ${x - w * 0.02} ${y + h * 0.84}`,
+  9: (x, y, w, h) => `M${x + w} ${y + h * 0.36} C${x + w} ${y + h * 0.68} ${x} ${y + h * 0.68} ${x} ${y + h * 0.33} C${x} ${y - h * 0.02} ${x + w} ${y - h * 0.02} ${x + w} ${y + h * 0.36} C${x + w} ${y + h * 0.75} ${x + w * 0.7} ${y + h} ${x + w * 0.1} ${y + h}`,
+};
+/** A ring of `n` arcs, the first `filled` of them lit (a progress dial). */
+function segmentRing(cx, cy, r, n, filled, lit, dim, w = 12, gapDeg = 5) {
+  let s = "";
+  for (let i = 0; i < n; i++) {
+    const a0 = ((-90 + (i * 360) / n + gapDeg / 2) * Math.PI) / 180, a1 = ((-90 + ((i + 1) * 360) / n - gapDeg / 2) * Math.PI) / 180;
+    const p = (a) => `${f(cx + r * Math.cos(a))} ${f(cy + r * Math.sin(a))}`;
+    s += `<path d="M${p(a0)} A${r} ${r} 0 0 1 ${p(a1)}" fill="none" stroke="${i < filled ? lit : dim}" stroke-width="${w}"/>`;
+  }
+  return s;
+}
+const speedLines = (x, y, n, len, gap, color = "#fff", op = 0.75) =>
+  Array.from({ length: n }, (_, i) => `<path d="M${x} ${y + i * gap} h-${len - i * 6}" stroke="${color}" stroke-opacity="${op}" stroke-width="4" stroke-linecap="round"/>`).join("");
+
+// 33. Fresh Off the Press — a freshly folded newspaper, still steaming, with a podium "1"
+A["fresh-off-the-press"] = medal({
+  metal: "silver", enamel: "ember",
+  body: `
+    <path d="M70 98 L172 84 L186 176 L84 190 Z" fill="#cbbf9f" stroke="#6b5b3a" stroke-width="1.5"/>
+    <path d="M64 92 L166 80 L178 172 L76 184 Z" fill="url(#paper)" stroke="#6b5b3a" stroke-width="2"/>
+    <path d="M76 100 L160 90 L163 112 L79 122 Z" fill="#1f2937"/>
+    <path d="M84 106 L150 98" stroke="#f8fafc" stroke-width="4" stroke-linecap="round"/>
+    <rect x="82" y="128" width="34" height="30" transform="rotate(-7 99 143)" fill="url(#gRed)" stroke="#7f1d1d"/>
+    ${[0, 1, 2, 3].map((i) => `<path d="M${124} ${132 + i * 9} L${160} ${128 + i * 9}" stroke="#8a8270" stroke-width="3" stroke-linecap="round"/>`).join("")}
+    ${[0, 1].map((i) => `<path d="M${86} ${166 + i * 8} L${166} ${157 + i * 8}" stroke="#8a8270" stroke-width="3" stroke-linecap="round"/>`).join("")}
+    <path d="M100 74 q-8 -10 0 -20 q8 -10 0 -20 M122 72 q-8 -10 0 -20 q8 -10 0 -20 M144 70 q-8 -10 0 -20 q8 -10 0 -20" stroke="#fff" stroke-opacity=".7" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <circle cx="182" cy="86" r="20" fill="url(#mGold)" stroke="#7a4d07" stroke-width="2"/>
+    ${emboss("M178 78 L184 74 L184 98", 5, "url(#mGold)", "#7a4d07")}
+    ${stars([[58, 150, 0.9], [196, 186, 0.7]], 4)}`,
+});
+
+// 34. The Perfect Ledger — a ledger clipboard, every line ticked, crowned by an infinity loop
+A["perfect-ledger"] = medal({
+  metal: "platinum", enamel: "teal",
+  body: `
+    <rect x="76" y="72" width="104" height="124" rx="10" fill="url(#gWood)" stroke="#3b1d08" stroke-width="2"/>
+    <rect x="86" y="84" width="84" height="104" rx="4" fill="url(#paper)" stroke="#9c8f73"/>
+    <rect x="108" y="64" width="40" height="18" rx="5" fill="url(#mPlat)" stroke="#4b5a70" stroke-width="1.5"/>
+    ${[0, 1, 2, 3].map((i) => `<rect x="94" y="${100 + i * 21}" width="14" height="14" rx="3" fill="#ecfdf5" stroke="#0f766e" stroke-width="1.5"/>${check(96, 107 + i * 21, 11, "#059669", 3.5)}<path d="M116 ${107 + i * 21} H160" stroke="#a89c80" stroke-width="3" stroke-linecap="round"/>`).join("")}
+    ${emboss("M128 52 C118 38 98 38 98 52 C98 66 118 66 128 52 C138 38 158 38 158 52 C158 66 138 66 128 52 Z", 7, "url(#mPlat)", "#334155")}
+    ${stars([[64, 112, 0.9], [194, 160, 0.8]], 4)}`,
+});
+
+// 35. Triple Threat — three interlocking shields (three subjects, one day) under one star
+A["triple-threat"] = medal({
+  metal: "gold", enamel: "crimson",
+  body: (() => {
+    const shield = (cx, cy, s, fill, edge, rot) =>
+      `<g transform="rotate(${rot} ${cx} ${cy})"><path d="M${cx} ${cy - 30 * s} L${cx + 24 * s} ${cy - 20 * s} L${cx + 22 * s} ${cy + 8 * s} Q${cx + 16 * s} ${cy + 26 * s} ${cx} ${cy + 34 * s} Q${cx - 16 * s} ${cy + 26 * s} ${cx - 22 * s} ${cy + 8 * s} L${cx - 24 * s} ${cy - 20 * s} Z" fill="${fill}" stroke="${edge}" stroke-width="2"/>
+       <path d="M${cx} ${cy - 22 * s} L${cx + 16 * s} ${cy - 15 * s} L${cx + 15 * s} ${cy + 6 * s} Q${cx + 11 * s} ${cy + 18 * s} ${cx} ${cy + 24 * s} Z" fill="#fff" opacity=".18"/></g>`;
+    return `
+      ${shield(92, 140, 1.15, "url(#gBlue)", "#1e3a8a", -16)}
+      ${shield(164, 140, 1.15, "url(#gGreen)", "#14532d", 16)}
+      ${shield(128, 124, 1.35, "url(#mGold)", "#7a4d07", 0)}
+      ${bolt(128, 124, 0.85, "url(#gRed)", "#7f1d1d")}
+      ${star(128, 66, 15)}
+      ${stars([[70, 92, 0.9], [188, 92, 0.9]], 4)}`;
+  })(),
+});
+
+// 36. The Full Spectrum — a spectrum dial of every subject around a golden book
+A["full-spectrum"] = medal({
+  metal: "violet", enamel: "midnight",
+  body: `
+    <circle cx="128" cy="128" r="72" fill="none" stroke="#0b0820" stroke-opacity=".6" stroke-width="22"/>
+    ${(() => {
+      const cols = ["#f43f5e", "#f59e0b", "#facc15", "#22c55e", "#06b6d4", "#3b82f6", "#8b5cf6", "#ec4899"];
+      return cols.map((c, i) => segmentRing(128, 128, 72, 8, 8, c, c, 16, 4).match(/<path[^>]*\/>/g)[i]).join("");
+    })()}
+    <circle cx="128" cy="128" r="81" fill="none" stroke="url(#mSilverH)" stroke-opacity=".7" stroke-width="2"/>
+    <circle cx="128" cy="128" r="62" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="1.5"/>
+    ${openBook(128, 104, 92, 40, "#7c2d12")}
+    ${gradCap(128, 98, 0.62)}
+    ${stars([[128, 168, 1.1]], 5)}`,
+});
+
+// 37. The Rapid Response — a polished stopwatch, hand just past twelve, speed trails behind
+A["rapid-response"] = medal({
+  metal: "silver", enamel: "sky",
+  body: `
+    ${speedLines(84, 118, 4, 40, 14)}
+    <rect x="140" y="52" width="20" height="16" rx="3" fill="url(#mSilver)" stroke="#545d6a" stroke-width="1.5"/>
+    <rect x="132" y="44" width="36" height="11" rx="4" fill="url(#mSilverH)" stroke="#545d6a" stroke-width="1.5"/>
+    <path d="M182 74 l10 -10" stroke="url(#mSilverH)" stroke-width="8" stroke-linecap="round"/>
+    <circle cx="150" cy="134" r="58" fill="url(#mSilver)" stroke="#545d6a" stroke-width="2"/>
+    <circle cx="150" cy="134" r="48" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>
+    ${Array.from({ length: 12 }, (_, i) => { const a = (i * 30 * Math.PI) / 180; return `<path d="M${f(150 + 40 * Math.sin(a))} ${f(134 - 40 * Math.cos(a))} L${f(150 + 45 * Math.sin(a))} ${f(134 - 45 * Math.cos(a))}" stroke="#334155" stroke-width="${i % 3 ? 2 : 4}" stroke-linecap="round"/>`; }).join("")}
+    <path d="M150 134 L150 86 A48 48 0 0 1 184 100 Z" fill="#38bdf8" opacity=".35"/>
+    <path d="M150 134 L176 104" stroke="#dc2626" stroke-width="4" stroke-linecap="round"/>
+    <path d="M150 134 L150 98" stroke="#0f172a" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="150" cy="134" r="6" fill="url(#mGold)" stroke="#7a4d07"/>
+    ${stars([[70, 170, 0.9], [200, 70, 0.7]], 4)}`,
+});
+
+// 38. The Deep End — a glowing brain rising from a stack of study books over deep water
+A["deep-end"] = medal({
+  metal: "rose", enamel: "teal",
+  body: `
+    <path d="M30 176 Q58 166 86 176 T142 176 T198 176 T254 176 V230 H30 Z" fill="#0e7490" opacity=".75"/>
+    <path d="M30 188 Q58 178 86 188 T142 188 T198 188 T254 188" fill="none" stroke="#a5f3fc" stroke-opacity=".6" stroke-width="3"/>
+    ${book(84, 154, 88, 18, "url(#gRed)", "#7f1d1d")}
+    ${book(90, 136, 76, 18, "url(#gBlue)", "#1e3a8a")}
+    ${book(80, 118, 96, 18, "url(#gPurple)", "#4c1d95")}
+    <circle cx="128" cy="84" r="40" fill="url(#gGlow)"/>
+    <path d="M128 52 C112 46 94 54 96 70 C84 74 84 94 98 98 C100 112 118 114 126 106 L128 104 L130 106 C138 114 156 112 158 98 C172 94 172 74 160 70 C162 54 144 46 128 52 Z" fill="#fbcfe8" stroke="#9d174d" stroke-width="2.5"/>
+    <path d="M128 54 V104 M110 62 q8 6 2 14 q-8 6 0 14 M146 62 q-8 6 -2 14 q8 6 0 14 M100 82 h10 M146 82 h10" stroke="#be185d" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    ${stars([[70, 70, 0.9], [188, 60, 0.8], [194, 120, 0.6]], 4)}`,
+});
+
+// 39. The Double Century — an embossed golden 50 inside a laurel wreath
+A["double-century"] = medal({
+  metal: "gold", enamel: "wine",
+  bg: rays("#fff", 0.12, 20),
+  body: `
+    ${laurel(128, 132, 74)}
+    ${emboss(digit[5](82, 92, 38, 70), 13)}
+    ${emboss(digit[0](136, 92, 40, 70), 13)}
+    ${star(128, 190, 11)}`,
+});
+
+// 40. The Subject Marathon — a winged running shoe at full sprint, motion trails behind
+A["subject-marathon"] = medal({
+  metal: "bronze", enamel: "ember",
+  body: `
+    ${speedLines(78, 112, 4, 44, 15)}
+    <path d="M86 150 C90 120 104 104 124 100 L134 116 C146 118 160 122 174 130 C190 136 198 146 196 156 L194 166 L88 166 Z" fill="url(#gRed)" stroke="#7f1d1d" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M124 100 L134 116 L114 126 Z" fill="#fff" opacity=".25"/>
+    <path d="M86 166 L194 166 L192 178 Q140 184 90 178 Z" fill="url(#paper)" stroke="#6b5b3a" stroke-width="2"/>
+    ${[0, 1, 2].map((i) => `<path d="M${118 + i * 12} ${120 + i * 4} l10 8" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>`).join("")}
+    <path d="M100 150 C130 148 160 150 190 156" stroke="url(#mGold)" stroke-width="4" fill="none"/>
+    ${[[-128, 36], [-146, 31], [-164, 26]].map(([deg, len]) => {
+      const a = (deg * Math.PI) / 180, cx = 108 + (len / 2) * Math.cos(a), cy = 116 + (len / 2) * Math.sin(a);
+      return `<ellipse cx="${f(cx)}" cy="${f(cy)}" rx="${len / 2}" ry="7.5" transform="rotate(${deg} ${f(cx)} ${f(cy)})" fill="url(#mGold)" stroke="#7a4d07" stroke-width="1.5"/>
+              <path d="M108 116 L${f(108 + len * 0.8 * Math.cos(a))} ${f(116 + len * 0.8 * Math.sin(a))}" stroke="#7a4d07" stroke-opacity=".6" stroke-width="1.2"/>`;
+    }).join("")}
+    ${stars([[180, 84, 1], [64, 176, 0.7]], 4)}`,
+});
+
+// 41. The Early Adopter — a rocket launching on a column of fire, trailing stars
+A["early-adopter"] = medal({
+  metal: "platinum", enamel: "royal",
+  body: `
+    <path d="M128 222 C108 196 112 176 128 162 C144 176 148 196 128 222 Z" fill="url(#gFlame)"/>
+    <path d="M128 204 C120 192 122 182 128 174 C134 182 136 192 128 204 Z" fill="#fffbd1"/>
+    <path d="M128 44 C152 64 160 100 154 150 L102 150 C96 100 104 64 128 44 Z" fill="url(#mPlat)" stroke="#4b5a70" stroke-width="2.5"/>
+    <path d="M128 44 C140 56 146 72 148 88 L108 88 C110 72 116 56 128 44 Z" fill="url(#gRed)" stroke="#7f1d1d" stroke-width="2"/>
+    <circle cx="128" cy="110" r="14" fill="url(#gGem)" stroke="#4b5a70" stroke-width="3"/>
+    <path d="M102 122 L78 156 L82 168 L104 150 Z M154 122 L178 156 L174 168 L152 150 Z" fill="url(#gRed)" stroke="#7f1d1d" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M112 150 L144 150 L140 164 L116 164 Z" fill="url(#mSilverH)" stroke="#4b5a70" stroke-width="1.5"/>
+    <path d="M112 60 C116 52 122 48 128 46" stroke="#fff" stroke-opacity=".7" stroke-width="3" fill="none" stroke-linecap="round"/>
+    ${stars([[66, 74, 1.1], [190, 92, 0.9], [72, 130, 0.6], [186, 150, 0.6]], 4)}`,
+});
+
+// 42. The Last Piece — a puzzle almost complete; the final golden piece drops into place
+A["last-piece"] = medal({
+  metal: "gold", enamel: "purple",
+  body: (() => {
+    // Square tile with a knob on the right and bottom (scaled 1 = 44 px).
+    const tile = (x, y, fill, edge, knobs) => {
+      const s = 44, r = 9.5;
+      let d = `M${x} ${y} H${x + s}`;
+      d += knobs.r ? ` V${y + s * 0.32} A${r} ${r} 0 1 1 ${x + s} ${y + s * 0.68} V${y + s}` : ` V${y + s}`;
+      d += knobs.b ? ` H${x + s * 0.68} A${r} ${r} 0 1 1 ${x + s * 0.32} ${y + s} H${x}` : ` H${x}`;
+      return `<path d="${d} Z" fill="${fill}" stroke="${edge}" stroke-width="2" stroke-linejoin="round"/>`;
+    };
+    return `
+      ${tile(84, 92, "url(#mSilver)", "#545d6a", { r: 1, b: 1 })}
+      ${tile(128, 92, "url(#mSilver)", "#545d6a", { b: 1 })}
+      ${tile(84, 136, "url(#mSilver)", "#545d6a", { r: 1 })}
+      <rect x="128" y="136" width="44" height="44" fill="#1e0b3a" opacity=".7" rx="2"/>
+      ${tile(128, 92, "url(#mSilver)", "#545d6a", { b: 1 })}
+      ${tile(84, 136, "url(#mSilver)", "#545d6a", { r: 1 })}
+      <circle cx="166" cy="140" r="42" fill="url(#gGlow)"/>
+      <g transform="translate(22 -26) rotate(-16 150 158)">${tile(128, 136, "url(#mGold)", "#7a4d07", { r: 1 })}
+        <path d="M134 142 h30" stroke="#fff" stroke-opacity=".6" stroke-width="3" stroke-linecap="round"/></g>
+      <path d="M150 164 v10 M160 160 v14" stroke="#fde68a" stroke-opacity=".8" stroke-width="2.5" stroke-dasharray="3 4" stroke-linecap="round"/>
+      <path d="M176 104 l8 -14 M190 116 l14 -6 M168 94 l2 -14" stroke="#fde68a" stroke-width="3.5" stroke-linecap="round"/>
+      ${stars([[64, 84, 0.9], [70, 190, 0.7]], 4)}`;
+  })(),
+});
+
+// 43. The Finisher — a precision completion ring, nine-tenths lit, with an emerald check
+A["finisher"] = medal({
+  metal: "gold", enamel: "forest",
+  body: `
+    <circle cx="128" cy="128" r="70" fill="none" stroke="#052e16" stroke-opacity=".55" stroke-width="22"/>
+    ${segmentRing(128, 128, 70, 10, 9, "url(#mGoldH)", "#14532d", 18, 3)}
+    <circle cx="128" cy="128" r="56" fill="url(#mPlat)" stroke="#4b5a70" stroke-width="2"/>
+    <circle cx="128" cy="128" r="46" fill="#ecfdf5" stroke="#86efac" stroke-width="2"/>
+    ${check(102, 128, 50, "#15803d", 13)}
+    ${check(102, 128, 50, "#4ade80", 6)}
+    <circle cx="${f(128 + 70 * Math.cos((-90 + 324) * Math.PI / 180))}" cy="${f(128 + 70 * Math.sin((-90 + 324) * Math.PI / 180))}" r="9" fill="url(#gGlow)"/>
+    ${stars([[196, 70, 0.8]], 4)}`,
+});
+
+// 44. The Subject Circuit — five subject nodes wired to a glowing core
+A["subject-circuit"] = medal({
+  metal: "silver", enamel: "midnight",
+  bg: `<path d="${Array.from({ length: 8 }, (_, i) => `M${40 + i * 25} 40 V216`).join(" ")}" stroke="#60a5fa" stroke-opacity=".07" stroke-width="1.5"/>`,
+  body: `
+    ${Array.from({ length: 5 }, (_, i) => { const a = ((-90 + i * 72) * Math.PI) / 180, b = ((-90 + (i + 1) * 72) * Math.PI) / 180; const p = (t, r) => `${f(128 + r * Math.cos(t))} ${f(128 + r * Math.sin(t))}`;
+      return `<path d="M128 128 L${p(a, 62)}" stroke="#38bdf8" stroke-width="4" stroke-linecap="round"/><path d="M128 128 L${p(a, 62)}" stroke="#e0f2fe" stroke-width="1.5"/>
+              <path d="M${p(a, 62)} A62 62 0 0 1 ${p(b, 62)}" fill="none" stroke="url(#mSilverH)" stroke-width="3"/>`; }).join("")}
+    <circle cx="128" cy="128" r="24" fill="url(#gGlow)"/>
+    <circle cx="128" cy="128" r="15" fill="url(#gGem)" stroke="#1e3a8a" stroke-width="2.5"/>
+    ${subjectIcons(128, 128, 62, 1.15)}
+    ${stars([[196, 196, 0.6]], 4)}`,
+});
+
+// 45. The Comeback Reader — an open book with a powerful arrow sweeping up around it
+A["comeback-reader"] = medal({
+  metal: "silver", enamel: "navy",
+  body: `
+    <ellipse cx="128" cy="176" rx="62" ry="10" fill="#000" opacity=".25"/>
+    ${openBook(128, 120, 112, 46)}
+    <path d="M74 172 C40 140 56 82 110 70 C138 64 160 72 176 88" fill="none" stroke="#7a4d07" stroke-width="15" stroke-linecap="round" transform="translate(0 2.5)"/>
+    <path d="M74 172 C40 140 56 82 110 70 C138 64 160 72 176 88" fill="none" stroke="url(#mGold)" stroke-width="11" stroke-linecap="round"/>
+    <path d="M188 68 L194 104 L160 94 Z" fill="url(#mGold)" stroke="#7a4d07" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M64 120 C66 100 80 84 102 78" stroke="#fff" stroke-opacity=".55" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    ${stars([[196, 150, 0.9], [90, 60, 0.6]], 4)}`,
+});
+
+// 46. The 90 Club — a platinum shield bearing an embossed 90, ringed by five lit segments
+A["ninety-club"] = medal({
+  metal: "platinum", enamel: "plum",
+  body: `
+    ${segmentRing(128, 128, 78, 5, 5, "url(#mGoldH)", "#000", 10, 8)}
+    <path d="M128 66 L172 80 L170 130 Q164 166 128 186 Q92 166 86 130 L84 80 Z" fill="url(#mPlat)" stroke="#4b5a70" stroke-width="2.5"/>
+    <path d="M128 74 L164 86 L162 128 Q157 158 128 176 Z" fill="#fff" opacity=".25"/>
+    ${emboss(digit[9](94, 96, 30, 58), 10, "url(#gPurple)", "#2e0f63")}
+    ${emboss(digit[0](132, 96, 30, 58), 10, "url(#gPurple)", "#2e0f63")}
+    ${stars([[196, 70, 0.8], [62, 186, 0.7]], 4)}`,
+});
+
+// 47. The Weekend Warrior — a two-day calendar page split by a violet lightning bolt
+A["weekend-warrior"] = medal({
+  metal: "gold", enamel: "purple",
+  body: `
+    <rect x="70" y="78" width="116" height="104" rx="10" fill="url(#paper)" stroke="#4c1d95" stroke-width="2.5"/>
+    <rect x="70" y="78" width="116" height="26" rx="10" fill="url(#gPurple)" stroke="#4c1d95" stroke-width="2.5"/>
+    <rect x="70" y="94" width="116" height="10" fill="url(#gPurple)"/>
+    <rect x="88" y="66" width="10" height="24" rx="4" fill="url(#mGold)" stroke="#7a4d07"/>
+    <rect x="158" y="66" width="10" height="24" rx="4" fill="url(#mGold)" stroke="#7a4d07"/>
+    <path d="M128 106 V180" stroke="#c4b5fd" stroke-width="2" stroke-dasharray="4 4"/>
+    <rect x="80" y="116" width="40" height="56" rx="6" fill="#ede9fe" stroke="#a78bfa"/>
+    <rect x="136" y="116" width="40" height="56" rx="6" fill="#ede9fe" stroke="#a78bfa"/>
+    ${[0, 1].map((i) => `<rect x="${86 + i * 56}" y="122" width="28" height="7" rx="2" fill="#8b5cf6"/>`).join("")}
+    <g filter="url(#soft)">${bolt(130, 140, 1.55, "url(#mGold)", "#7a4d07")}</g>
+    <path d="M100 140 l-6 -10 M162 152 l8 8 M154 112 l8 -6" stroke="#c4b5fd" stroke-width="3" stroke-linecap="round"/>
+    ${stars([[62, 84, 0.8], [196, 186, 0.8]], 4)}`,
+});
+
+// 48. The Full-Circle Finisher — three closed rings (gold, platinum, prismatic) locked together
+A["full-circle-finisher"] = medal({
+  metal: "platinum", enamel: "midnight",
+  bg: rays("#c4b5fd", 0.12, 24),
+  defs: `<linearGradient id="prism" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0abfc"/><stop offset=".33" stop-color="#a5f3fc"/><stop offset=".66" stop-color="#fde68a"/><stop offset="1" stop-color="#c4b5fd"/></linearGradient>`,
+  body: (() => {
+    const R = 31;
+    const ring = (cx, cy, stroke, edge) =>
+      `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${edge}" stroke-width="13"/><circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${stroke}" stroke-width="9"/>
+       <path d="M${cx - 21} ${cy - 14} A${R} ${R} 0 0 1 ${cx + 5} ${cy - 27}" stroke="#fff" stroke-opacity=".65" stroke-width="2.2" fill="none" stroke-linecap="round"/>`;
+    // Re-draw a short arc of a ring on top, so the rings look linked rather than stacked.
+    const over = (cx, cy, a0, a1, stroke, edge) => {
+      const p = (a) => `${f(cx + R * Math.cos((a * Math.PI) / 180))} ${f(cy + R * Math.sin((a * Math.PI) / 180))}`;
+      return `<path d="M${p(a0)} A${R} ${R} 0 0 1 ${p(a1)}" fill="none" stroke="${edge}" stroke-width="13"/><path d="M${p(a0)} A${R} ${R} 0 0 1 ${p(a1)}" fill="none" stroke="${stroke}" stroke-width="9"/>`;
+    };
+    return `
+      <circle cx="128" cy="130" r="62" fill="url(#gGlow)" opacity=".55"/>
+      ${ring(128, 102, "url(#mGold)", "#7a4d07")}
+      ${ring(103, 146, "url(#mPlat)", "#4b5a70")}
+      ${ring(153, 146, "url(#prism)", "#6d28d9")}
+      ${over(128, 102, 100, 140, "url(#mGold)", "#7a4d07")}
+      ${over(103, 146, -20, 20, "url(#mPlat)", "#4b5a70")}
+      ${over(153, 146, 220, 260, "url(#prism)", "#6d28d9")}
+      ${star(128, 54, 10)}
+      ${sparkle(128, 132, 8, 1)}
+      ${stars([[64, 84, 1], [192, 84, 1], [128, 196, 0.8]], 5)}`;
+  })(),
+});
+
 // ------------------------------------------------------------------ the secret accolade
 // The Enigma: an iridescent holographic rim, an obsidian starfield, and a floating crystal
 // with a glowing keyhole, ringed by orbiting sigil dots. Not stored in public/ — it is served
