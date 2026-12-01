@@ -6,6 +6,7 @@ import { rankStudents, type RankedStudent } from "@/lib/ranking";
 
 export type PaperKind = "question_paper" | "study_material";
 
+/** The original five subject-mastery accolades (kept for older callers and tests). */
 export const SUBJECT_ACCOLADES = [
   "statistics-specialist",
   "accounts-ace",
@@ -15,25 +16,48 @@ export const SUBJECT_ACCOLADES = [
 ] as const;
 export type SubjectAccoladeId = (typeof SUBJECT_ACCOLADES)[number];
 
+/** The 16 accolades added in part 4 (48 in total). */
+export const PART4_ACCOLADES = [
+  "fresh-off-the-press", "perfect-ledger", "triple-threat", "full-spectrum", "rapid-response", "deep-end",
+  "double-century", "subject-marathon", "early-adopter", "last-piece", "finisher", "subject-circuit",
+  "comeback-reader", "ninety-club", "weekend-warrior", "full-circle-finisher",
+] as const;
+
+/** Category used by every subject-mastery accolade, including ones the admin creates later. */
+export const MASTERY_CATEGORY = "Subject mastery";
+
 export type EvalInput = {
   now: Date;
   students: { id: string; name: string }[]; // active students only
   papers: { id: string; subject_id: string; kind: PaperKind }[]; // every available PDF
-  progress: { student_id: string; paper_id: string; status: "in_progress" | "completed"; updated_at: string }[];
+  progress: {
+    student_id: string; paper_id: string; status: "in_progress" | "completed"; updated_at: string;
+    /** First time the student opened the PDF (server time). */
+    first_viewed_at?: string;
+  }[];
   /** Completion log (database-stamped, append-only); id order = order recorded by the server. */
   completions: { id: number; student_id: string; paper_id: string; completed_at: string; event?: "completed" | "uncompleted" }[];
-  /** Subject-mastery deadlines (ISO time) for the current term; null/missing = no deadline. */
-  deadlines?: Partial<Record<SubjectAccoladeId, string | null>>;
+  /** Subject-mastery deadlines (ISO time) per mastery accolade id; null/missing = no deadline. */
+  deadlines?: Partial<Record<string, string | null>>;
   /** When each PDF was published / deleted (survives deletion). Missing = use current PDFs. */
   publications?: { paper_id: string; subject_id: string; published_at: string; deleted_at: string | null }[];
-  /** Subject linked to each subject accolade (null if not linked). */
-  subjectOf: Record<SubjectAccoladeId, string | null>;
+  /** Subject-mastery accolades: the subject and semester each belongs to. */
+  mastery?: { id: string; subject_id: string | null; term_id: string | null }[];
+  /** Older form of `mastery`: the five original accolades, no semesters. */
+  subjectOf?: Partial<Record<string, string | null>>;
+  /** Semesters, their subjects, archived subjects and each student's semester (all optional). */
+  terms?: { id: string; is_current: boolean; closed_at: string | null }[];
+  termSubjects?: { term_id: string; subject_id: string }[];
+  subjects?: { id: string; archived_at: string | null }[];
+  studentTerm?: Record<string, string | null>;
   /** Accolade types each student has EVER earned (for Five-Star and Collector). */
   everEarned: Map<string, Set<string>>;
   /** Currently active dynamic accolades (needed for The Comeback). */
   activeNow: Map<string, Set<string>>;
   /** Comeback memory: has the student been outside the top 5 since their last comeback? */
   comebackArmed: Map<string, boolean>;
+  /** Switched-on accolade ids. Only these are awarded, so only these count for The Collector. */
+  enabled?: Set<string>;
 };
 
 export type StudentEval = {
@@ -52,7 +76,14 @@ export type StudentEval = {
   comebackArmed: boolean;
   /** Subject mastery: progress towards the frozen resource set, and the deadline. */
   subjectProgress: Record<string, { done: number; total: number; deadline: string | null; closed: boolean }>;
+  /** Semester and subject set behind each "every subject" award (stored with permanent awards). */
+  context: Record<string, { term: string | null; subjects: string[] }>;
+  /** Accolades that do not apply to this student (e.g. another semester's mastery medal). */
+  notApplicable: Set<string>;
 };
+
+const HOUR_MS = 3600 * 1000;
+const DAY_MS = 24 * HOUR_MS;
 
 const TZ_OFFSET_MS = 5.5 * 3600 * 1000; // India Standard Time (UTC+5:30, no daylight saving)
 
@@ -81,8 +112,55 @@ export function evaluateAccolades(input: EvalInput): { ranked: RankedStudent[]; 
   const paperById = new Map(input.papers.map((p) => [p.id, p]));
   const allQP = input.papers.filter((p) => p.kind === "question_paper");
   const total = input.papers.length;
-  const fiveSubjects = SUBJECT_ACCOLADES.map((a) => input.subjectOf[a]);
-  const fiveReady = fiveSubjects.every((s): s is string => !!s);
+
+  // ---- Subject-mastery accolades (any number, each tied to a subject and a semester).
+  const mastery =
+    input.mastery ??
+    Object.entries(input.subjectOf ?? {}).map(([id, subject_id]) => ({ id, subject_id: subject_id ?? null, term_id: null }));
+
+  // ---- Each student's eligible subjects come from their semester, never a fixed list.
+  // An archived subject leaves an OPEN semester; a CLOSED semester keeps its frozen set.
+  // Without semester data (older database), the subjects linked to mastery accolades are used.
+  const archivedAt = new Map((input.subjects ?? []).map((s) => [s.id, s.archived_at]));
+  const termById = new Map((input.terms ?? []).map((t) => [t.id, t]));
+  const currentTerm = (input.terms ?? []).find((t) => t.is_current) ?? null;
+  const subjectsOfTerm = new Map<string, string[]>();
+  for (const ts of input.termSubjects ?? []) subjectsOfTerm.set(ts.term_id, [...(subjectsOfTerm.get(ts.term_id) ?? []), ts.subject_id]);
+  const legacyUniverse = (() => {
+    const linked = [...new Set(mastery.map((m) => m.subject_id).filter((x): x is string => !!x))];
+    return (linked.length ? linked : [...new Set(input.papers.map((p) => p.subject_id))]).filter((s) => !archivedAt.get(s));
+  })();
+  const universeCache = new Map<string, string[]>();
+  const universeFor = (studentId: string): { termId: string | null; subjects: string[] } => {
+    const termId = input.studentTerm?.[studentId] ?? currentTerm?.id ?? null;
+    const term = termId ? termById.get(termId) : undefined;
+    if (!term || !input.termSubjects) return { termId, subjects: legacyUniverse };
+    if (!universeCache.has(term.id)) {
+      const closedAt = term.closed_at ? Date.parse(term.closed_at) : null;
+      universeCache.set(
+        term.id,
+        (subjectsOfTerm.get(term.id) ?? []).filter((sub) => {
+          const a = archivedAt.get(sub);
+          return !a || (closedAt !== null && Date.parse(a) > closedAt);
+        }),
+      );
+    }
+    return { termId: term.id, subjects: universeCache.get(term.id)! };
+  };
+
+  // PDFs available per subject and type. A subject only counts towards an "every subject"
+  // rule once it has at least as many PDFs of the needed type as the rule asks for, so an
+  // empty subject never blocks anyone (and joins automatically when PDFs are uploaded).
+  type Need = "qp" | "sm" | "all";
+  const available = new Map<string, Record<Need, number>>();
+  for (const p of input.papers) {
+    const c = available.get(p.subject_id) ?? { qp: 0, sm: 0, all: 0 };
+    c[p.kind === "question_paper" ? "qp" : "sm"]++;
+    c.all++;
+    available.set(p.subject_id, c);
+  }
+  const required = (universe: string[], need: Need, min: number) => universe.filter((sub) => (available.get(sub)?.[need] ?? 0) >= min);
+  const pubAt = new Map((input.publications ?? []).map((p) => [p.paper_id, Date.parse(p.published_at)]));
 
   // Leaderboard (exactly the same rule the leaderboard shows). Progress for deleted
   // PDFs no longer exists (database cascade), so it never counts.
@@ -95,12 +173,48 @@ export function evaluateAccolades(input: EvalInput): { ranked: RankedStudent[]; 
   // and the first student ever recorded completing each paper.
   const firstByStudentPaper = new Map<string, { id: number; completed_at: string }>();
   const firstByPaper = new Map<string, { id: number; student_id: string; completed_at: string }>();
+  // Per PDF: every student's first completion, in the order the database recorded them
+  // (decides "first three" / "first five" deterministically, even for simultaneous clicks).
+  const completersByPaper = new Map<string, string[]>();
+  // Per student: the first completion of each PDF.
+  const firstsOf = new Map<string, { paper: string; at: string; ms: number }[]>();
   const completionsInOrder = [...input.completions].sort((a, b) => a.id - b.id);
   for (const c of completionsInOrder) {
     if ((c.event ?? "completed") !== "completed" || !paperById.has(c.paper_id)) continue;
     const key = `${c.student_id}|${c.paper_id}`;
-    if (!firstByStudentPaper.has(key)) firstByStudentPaper.set(key, { id: c.id, completed_at: c.completed_at });
+    if (!firstByStudentPaper.has(key)) {
+      firstByStudentPaper.set(key, { id: c.id, completed_at: c.completed_at });
+      completersByPaper.set(c.paper_id, [...(completersByPaper.get(c.paper_id) ?? []), c.student_id]);
+      firstsOf.set(c.student_id, [...(firstsOf.get(c.student_id) ?? []), { paper: c.paper_id, at: c.completed_at, ms: Date.parse(c.completed_at) }]);
+    }
     if (!firstByPaper.has(c.paper_id)) firstByPaper.set(c.paper_id, { id: c.id, student_id: c.student_id, completed_at: c.completed_at });
+  }
+  for (const list of firstsOf.values()) list.sort((a, b) => a.ms - b.ms);
+
+  // ---- The Last Piece (portal-wide): replay the completion log in database order. The event
+  // that brings the number of question papers nobody currently has completed from 1+ down to 0
+  // (counting only papers already published at that moment) wins. Exactly one event can do that
+  // each time full coverage is reached, so two students can never share the same final piece.
+  const lastPieceOf = new Map<string, { paper: string; at: string }>();
+  if (input.publications && allQP.length) {
+    const qpIds = new Set(allQP.map((p) => p.id));
+    const isOn = new Map<string, boolean>();
+    const coverers = new Map<string, number>();
+    const uncoveredAt = (t: number) =>
+      allQP.filter((p) => (pubAt.get(p.id) ?? Infinity) <= t && (coverers.get(p.id) ?? 0) === 0).length;
+    for (const c of completionsInOrder) {
+      if (!qpIds.has(c.paper_id)) continue;
+      const key = `${c.student_id}|${c.paper_id}`;
+      const on = (c.event ?? "completed") === "completed";
+      if ((isOn.get(key) ?? false) === on) continue;
+      const t = Date.parse(c.completed_at);
+      const before = uncoveredAt(t);
+      isOn.set(key, on);
+      coverers.set(c.paper_id, (coverers.get(c.paper_id) ?? 0) + (on ? 1 : -1));
+      if (on && before > 0 && uncoveredAt(t) === 0 && !lastPieceOf.has(c.student_id)) {
+        lastPieceOf.set(c.student_id, { paper: c.paper_id, at: c.completed_at });
+      }
+    }
   }
 
   const today = istDate(input.now);
@@ -131,7 +245,16 @@ export function evaluateAccolades(input: EvalInput): { ranked: RankedStudent[]; 
       const subj = subjectOfPaper(id)!;
       viewedBySubject.set(subj, (viewedBySubject.get(subj) ?? 0) + 1);
     }
-    const inAllFive = (m: Map<string, number>, min: number) => fiveReady && fiveSubjects.every((subj) => (m.get(subj!) ?? 0) >= min);
+    const { termId, subjects: universe } = universeFor(s.id);
+    const context: StudentEval["context"] = {};
+    const notApplicable = new Set<string>();
+    /** Every eligible subject (that has at least `min` PDFs of the type) reaches `min` in `m`. */
+    const covers = (m: Map<string, number>, need: Need, min: number, id?: string) => {
+      const req = required(universe, need, min);
+      const ok = req.length > 0 && req.every((subj) => (m.get(subj) ?? 0) >= min);
+      if (ok && id) context[id] = { term: termId, subjects: req };
+      return ok;
+    };
 
     // Completion moments of this student's question papers (first time each was completed).
     const qpFirsts = [...firstByStudentPaper.entries()]
@@ -158,9 +281,16 @@ export function evaluateAccolades(input: EvalInput): { ranked: RankedStudent[]; 
     //    completions recorded strictly BEFORE D count (at or after D is too late).
     const nowMs = input.now.getTime();
     const subjectProgress: StudentEval["subjectProgress"] = {};
-    for (const acc of SUBJECT_ACCOLADES) {
-      const subj = input.subjectOf[acc];
+    for (const m of mastery) {
+      const acc = m.id;
+      const subj = m.subject_id;
       if (!subj) continue;
+      // Another semester's medal (or a subject archived from this semester) does not apply.
+      if ((m.term_id && termId && m.term_id !== termId) || (input.termSubjects && !universe.includes(subj))) {
+        notApplicable.add(acc);
+        notHeldReason[acc] = "Not part of your semester";
+        continue;
+      }
       const deadline = input.deadlines?.[acc] ?? null;
       const D = deadline ? Date.parse(deadline) : null;
       const closed = D !== null && nowMs >= D;
@@ -208,8 +338,12 @@ export function evaluateAccolades(input: EvalInput): { ranked: RankedStudent[]; 
     milestone("paper-crusher", 10);
     milestone("no-looking-back", 15);
     milestone("academic-machine", 20);
-    if (inAllFive(qpDoneBySubject, 1)) give("all-rounder", "A question paper completed in every subject");
-    if (allQP.length > 0 && allQP.every((p) => doneIds.has(p.id))) give("completionist", `All ${allQP.length} question papers completed`);
+    if (covers(qpDoneBySubject, "qp", 1, "all-rounder")) give("all-rounder", "A question paper completed in every subject");
+    const myQP = allQP.filter((p) => universe.includes(p.subject_id));
+    if (myQP.length > 0 && myQP.every((p) => doneIds.has(p.id))) {
+      give("completionist", `All ${myQP.length} question papers completed`);
+      context.completionist = { term: termId, subjects: [...new Set(myQP.map((p) => p.subject_id))] };
+    }
 
     // ---- Streaks. A "streak day" is an India-time calendar day on which the student completed
     // at least one question paper for the FIRST time (database-stamped completion log, so undo /
@@ -285,10 +419,10 @@ export function evaluateAccolades(input: EvalInput): { ranked: RankedStudent[]; 
     if (me.rank > 5) armed = true;
 
     // ---- Exploration
-    if (inAllFive(viewedBySubject, 1)) give("explorer", "Viewed PDFs in every subject");
-    if (inAllFive(smDoneBySubject, 1)) give("scholar", "Study material completed in every subject");
-    if (completedQP >= 10 && inAllFive(qpDoneBySubject, 1)) give("big-brain-energy");
-    if (inAllFive(qpDoneBySubject, 3)) give("jack-of-all-trades");
+    if (covers(viewedBySubject, "all", 1, "explorer")) give("explorer", "Viewed PDFs in every subject");
+    if (covers(smDoneBySubject, "sm", 1, "scholar")) give("scholar", "Study material completed in every subject");
+    if (completedQP >= 10 && covers(qpDoneBySubject, "qp", 1, "big-brain-energy")) give("big-brain-energy");
+    if (covers(qpDoneBySubject, "qp", 3, "jack-of-all-trades")) give("jack-of-all-trades");
 
     // ---- Special
     const totalDone = doneIds.size;
@@ -301,6 +435,189 @@ export function evaluateAccolades(input: EvalInput): { ranked: RankedStudent[]; 
     }
     const loyal = [...qpDoneBySubject.values()].some((c) => c >= 5);
     if (loyal) give("subject-loyalist");
+
+    // ================= The 16 accolades added in part 4 =================
+    // Time-based rules use the FIRST recorded completion of each PDF (server time), so undo /
+    // redo can never manufacture a second qualifying moment. "Within N" means at most N.
+    const myFirsts = firstsOf.get(s.id) ?? [];
+    const subjOf = (paper: string) => paperById.get(paper)!.subject_id;
+    const qpFirstsT = myFirsts.filter((f) => isQP(f.paper));
+    const nth = <T,>(list: T[], n: number) => list[n - 1];
+
+    // Fresh Off the Press: one of the first three completers, within 24 h of publication.
+    const placeOf = (paper: string) => (completersByPaper.get(paper) ?? []).indexOf(s.id);
+    const sincePub = (f: { paper: string; ms: number }) => (pubAt.has(f.paper) ? f.ms - pubAt.get(f.paper)! : Infinity);
+    const fresh = qpFirstsT.filter((f) => placeOf(f.paper) < 3 && sincePub(f) <= DAY_MS);
+    if (fresh.length) give("fresh-off-the-press", `Among the first three on ${fresh.length} new paper${fresh.length === 1 ? "" : "s"}`, fresh[0].at);
+
+    // The Rapid Response: a question paper completed within 60 minutes of publication.
+    const rapid = qpFirstsT.find((f) => sincePub(f) <= HOUR_MS);
+    if (rapid) give("rapid-response", `Completed ${Math.max(0, Math.round(sincePub(rapid) / 60000))} min after publication`, rapid.at);
+
+    // The Early Adopter: five different PDFs where the student was among the first five
+    // completers AND within 24 h of publication.
+    const adopted = myFirsts.filter((f) => placeOf(f.paper) < 5 && sincePub(f) <= DAY_MS);
+    if (adopted.length >= 5) give("early-adopter", `Early on ${adopted.length} new PDFs`, nth(adopted, 5).at);
+    else notHeldReason["early-adopter"] = `${adopted.length}/5 new PDFs completed early`;
+
+    // The Last Piece (portal-wide, see above).
+    const piece = lastPieceOf.get(s.id);
+    if (piece) give("last-piece", "Completed the last uncovered question paper", piece.at);
+
+    // Triple Threat: question papers from three different eligible subjects on one India-time day.
+    {
+      const daySubjects = new Map<string, Set<string>>();
+      for (const f of qpFirstsT) {
+        const subj = subjOf(f.paper);
+        if (!universe.includes(subj)) continue;
+        const d = istDate(f.at);
+        const set = daySubjects.get(d) ?? new Set<string>();
+        set.add(subj);
+        daySubjects.set(d, set);
+        if (set.size === 3) {
+          give("triple-threat", `Three subjects on ${pretty(d)}`, f.at);
+          break;
+        }
+      }
+    }
+
+    // The Subject Marathon: five question papers of one subject inside a rolling 24 hours.
+    {
+      const bySubj = new Map<string, number[]>();
+      for (const f of qpFirstsT) bySubj.set(subjOf(f.paper), [...(bySubj.get(subjOf(f.paper)) ?? []), f.ms]);
+      let best: number | null = null;
+      for (const times of bySubj.values()) {
+        for (let i = 4; i < times.length; i++) {
+          if (times[i] - times[i - 4] <= DAY_MS && (best === null || times[i] < best)) best = times[i];
+        }
+      }
+      if (best !== null) give("subject-marathon", "Five papers in one subject within 24 hours", new Date(best).toISOString());
+    }
+
+    // The Subject Circuit: a question paper in EVERY eligible subject inside a rolling 24 hours.
+    {
+      const req = required(universe, "qp", 1);
+      const evs = qpFirstsT.filter((f) => req.includes(subjOf(f.paper)));
+      const count = new Map<string, number>();
+      let left = 0;
+      for (let right = 0; right < evs.length && req.length; right++) {
+        const sr = subjOf(evs[right].paper);
+        count.set(sr, (count.get(sr) ?? 0) + 1);
+        while (evs[right].ms - evs[left].ms > DAY_MS) {
+          const sl = subjOf(evs[left].paper);
+          const c = count.get(sl)! - 1;
+          if (c) count.set(sl, c);
+          else count.delete(sl);
+          left++;
+        }
+        if (count.size === req.length) {
+          give("subject-circuit", `All ${req.length} subjects within 24 hours`, evs[right].at);
+          context["subject-circuit"] = { term: termId, subjects: req };
+          break;
+        }
+      }
+    }
+
+    // The Weekend Warrior: eight different PDFs in one Saturday–Sunday (India time).
+    {
+      const perWeekend = new Map<string, number>();
+      for (const f of myFirsts) {
+        const d = istDate(f.at);
+        const dow = new Date(`${d}T00:00:00Z`).getUTCDay(); // 6 = Saturday, 0 = Sunday
+        if (dow !== 6 && dow !== 0) continue;
+        const saturday = dow === 6 ? d : addDays(d, -1);
+        const n = (perWeekend.get(saturday) ?? 0) + 1;
+        perWeekend.set(saturday, n);
+        if (n === 8) {
+          give("weekend-warrior", `Eight PDFs on the weekend of ${pretty(saturday)}`, f.at);
+          break;
+        }
+      }
+    }
+
+    // The Comeback Reader: five PDFs opened, then left unfinished for at least seven full
+    // calendar days (India time) before being completed. Uses the recorded first-view time only.
+    {
+      const viewedAt = new Map(mine.filter((p) => p.first_viewed_at).map((p) => [p.paper_id, p.first_viewed_at!]));
+      const late = myFirsts.filter((f) => {
+        const v = viewedAt.get(f.paper);
+        if (!v) return false;
+        const gapDays = (Date.parse(istDate(f.at)) - Date.parse(istDate(v))) / DAY_MS - 1; // whole days in between
+        return gapDays >= 7;
+      });
+      if (late.length >= 5) give("comeback-reader", `${late.length} PDFs finished after a week or more`, nth(late, 5).at);
+      else notHeldReason["comeback-reader"] = `${late.length}/5 PDFs finished after a week or more`;
+    }
+
+    // The Deep End: 10 study materials completed, across at least three eligible subjects
+    // (or every eligible subject that has study material, if fewer than three have any).
+    {
+      const smDone = [...doneIds].filter((id) => !isQP(id));
+      const smSubjects = new Set(smDone.map(subjOf).filter((x) => universe.includes(x)));
+      const need = Math.max(1, Math.min(3, required(universe, "sm", 1).length));
+      if (smDone.length >= 10 && smSubjects.size >= need) {
+        const at = myFirsts.filter((f) => !isQP(f.paper) && doneIds.has(f.paper));
+        give("deep-end", `${smDone.length} study materials across ${smSubjects.size} subjects`, nth(at, 10)?.at);
+        context["deep-end"] = { term: termId, subjects: [...smSubjects] };
+      }
+    }
+
+    // The Double Century: 50 different PDFs completed.
+    if (doneIds.size >= 50) {
+      const at = myFirsts.filter((f) => doneIds.has(f.paper));
+      give("double-century", `${doneIds.size} PDFs completed`, nth(at, 50)?.at);
+    }
+
+    // The Full Spectrum: a question paper AND a study material in every eligible subject
+    // (each part only for subjects that have that type of PDF).
+    {
+      const qpReq = required(universe, "qp", 1);
+      const smReq = required(universe, "sm", 1);
+      if (
+        qpReq.length + smReq.length > 0 &&
+        qpReq.every((x) => (qpDoneBySubject.get(x) ?? 0) >= 1) &&
+        smReq.every((x) => (smDoneBySubject.get(x) ?? 0) >= 1)
+      ) {
+        give("full-spectrum", "Question paper and study material in every subject");
+        context["full-spectrum"] = { term: termId, subjects: [...new Set([...qpReq, ...smReq])] };
+      }
+    }
+
+    // ---- Completion efficiency (dynamic). One shared accounting: unique PDFs that still exist;
+    // viewed = opened at least once; completed is always a subset of viewed. Integer maths, so
+    // 89.99% is below 90% and nothing ever divides by zero.
+    const viewedN = viewedIds.size;
+    const doneN = doneIds.size;
+    const effNote = viewedN ? `${pct((doneN / viewedN) * 100)} of viewed PDFs completed (${doneN} of ${viewedN})` : "No PDFs viewed yet";
+    if (viewedN > 0 && doneN === viewedN) give("perfect-ledger", effNote);
+    else notHeldReason["perfect-ledger"] = viewedN ? `${effNote} – needs 100%` : effNote;
+    if (viewedN > 0 && doneN * 10 >= viewedN * 9) give("finisher", effNote);
+    else notHeldReason.finisher = viewedN ? `${effNote} – needs 90%` : effNote;
+
+    const doneBySubject = new Map<string, number>();
+    for (const id of doneIds) doneBySubject.set(subjOf(id), (doneBySubject.get(subjOf(id)) ?? 0) + 1);
+    const subjStat = (x: string) => ({ v: viewedBySubject.get(x) ?? 0, d: doneBySubject.get(x) ?? 0 });
+    {
+      // The 90 Club: EVERY eligible subject (that has 5+ PDFs) separately: 5+ viewed and 90%+.
+      const req = required(universe, "all", 5);
+      const failing = req.filter((x) => {
+        const { v, d } = subjStat(x);
+        return v < 5 || d * 10 < v * 9;
+      });
+      if (req.length > 0 && failing.length === 0) {
+        give("ninety-club", `90%+ in all ${req.length} subjects`);
+        context["ninety-club"] = { term: termId, subjects: req };
+      } else notHeldReason["ninety-club"] = req.length ? `${req.length - failing.length}/${req.length} subjects at 90%+ with 5+ viewed` : "No subject has enough PDFs yet";
+    }
+    {
+      // The Full-Circle Finisher: at least three eligible subjects at 100% with 5+ viewed each.
+      const perfect = universe.filter((x) => {
+        const { v, d } = subjStat(x);
+        return v >= 5 && d === v;
+      });
+      if (perfect.length >= 3) give("full-circle-finisher", `100% in ${perfect.length} subjects`);
+      else notHeldReason["full-circle-finisher"] = `${perfect.length}/3 subjects at 100% with 5+ viewed`;
+    }
 
     // ---- Just for fun (dynamic, percentage based; never divides by zero)
     if (viewedQP > 0) {
@@ -317,9 +634,13 @@ export function evaluateAccolades(input: EvalInput): { ranked: RankedStudent[]; 
     } else notHeldReason["insane-skill-issue"] = "No PDFs on the portal yet";
 
     // ---- Accolades built on other accolades
-    const ever = new Set([...(input.everEarned.get(s.id) ?? []), ...eligible]);
-    if (SUBJECT_ACCOLADES.every((a) => ever.has(a))) {
-      give("five-star-student", "All five subject accolades earned");
+    // Only switched-on accolades are ever awarded, so only they count here.
+    const ever = new Set([...(input.everEarned.get(s.id) ?? []), ...[...eligible].filter((id) => !input.enabled || input.enabled.has(id))]);
+    // Five-Star: every mastery medal of the student's semester whose subject has PDFs to master.
+    const myMastery = mastery.filter((m) => !notApplicable.has(m.id) && m.subject_id && (subjectProgress[m.id]?.total ?? 0) > 0);
+    if (myMastery.length > 0 && myMastery.every((m) => ever.has(m.id))) {
+      give("five-star-student", `All ${myMastery.length} subject accolades earned`);
+      context["five-star-student"] = { term: termId, subjects: myMastery.map((m) => m.subject_id!) };
       ever.add("five-star-student");
     }
     ever.delete("collector");
@@ -337,6 +658,8 @@ export function evaluateAccolades(input: EvalInput): { ranked: RankedStudent[]; 
       },
       comebackArmed: armed,
       subjectProgress,
+      context,
+      notApplicable,
     });
   }
 

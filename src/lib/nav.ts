@@ -13,5 +13,6 @@ export function adminLinks(pendingApplications: number) {
     { href: "/admin/subjects", label: "Subjects & PDFs" },
     { href: "/admin/students", label: "Students" },
     { href: "/admin/accolades", label: "Accolades" },
+    { href: "/admin/semesters", label: "Semesters" },
   ];
 }

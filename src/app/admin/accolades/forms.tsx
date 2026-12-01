@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { FormAlert, SubmitButton } from "@/components/form-bits";
-import { awardHiddenGem, changeDeadline, recheckNow, runBackfill, updateCardThresholds } from "./actions";
+import { awardHiddenGem, changeDeadline, createMasteryAccolade, recheckNow, replaceArtwork, runBackfill, updateCardThresholds } from "./actions";
 
 export function EngineButtons({ initialized }: { initialized: boolean }) {
   const [backfillState, backfill] = useActionState(runBackfill, null);
@@ -112,5 +112,76 @@ export function CardThresholdsForm({ values }: { values: Record<string, number> 
         Save thresholds
       </SubmitButton>
     </form>
+  );
+}
+
+export function MasteryAccoladeForm({
+  subjects,
+  terms,
+  currentTermId,
+}: {
+  subjects: { id: string; name: string }[];
+  terms: { id: string; name: string }[];
+  currentTermId: string | null;
+}) {
+  const [state, action] = useActionState(createMasteryAccolade, null);
+  return (
+    <form action={action} className="grid gap-3 sm:grid-cols-2">
+      <div>
+        <label htmlFor="m-subject" className="label">Subject</label>
+        <select id="m-subject" name="subjectId" required className="input" defaultValue="">
+          <option value="" disabled>Choose a subject…</option>
+          {subjects.map((s) => (
+            <option key={s.id} value={s.id}>{s.name}</option>
+          ))}
+        </select>
+      </div>
+      <div>
+        <label htmlFor="m-term" className="label">Semester</label>
+        <select id="m-term" name="termId" required className="input" defaultValue={currentTermId ?? ""}>
+          <option value="" disabled>Choose a semester…</option>
+          {terms.map((t) => (
+            <option key={t.id} value={t.id}>{t.name}</option>
+          ))}
+        </select>
+      </div>
+      <div>
+        <label htmlFor="m-name" className="label">Accolade name</label>
+        <input id="m-name" name="name" required maxLength={60} className="input" placeholder="e.g. Finance Phenom" />
+      </div>
+      <div>
+        <label htmlFor="m-deadline" className="label">
+          Exam deadline, India time <span className="font-normal text-ink-400">(optional)</span>
+        </label>
+        <input id="m-deadline" name="deadline" type="datetime-local" className="input" />
+      </div>
+      <div className="sm:col-span-2">
+        <label htmlFor="m-desc" className="label">Short description</label>
+        <input id="m-desc" name="description" required maxLength={200} className="input" placeholder="e.g. Mastered every Finance resource on the portal." />
+      </div>
+      <div className="sm:col-span-2">
+        <label htmlFor="m-art" className="label">Artwork (square PNG or WebP, transparent background, under 900 KB)</label>
+        <input id="m-art" name="artwork" type="file" accept="image/png,image/webp" required className="input" />
+      </div>
+      <div className="space-y-3 sm:col-span-2">
+        <FormAlert state={state} />
+        <SubmitButton className="btn btn-primary" pendingText="Creating…">Create mastery accolade</SubmitButton>
+      </div>
+    </form>
+  );
+}
+
+export function ArtworkForm({ id, name }: { id: string; name: string }) {
+  const [state, action] = useActionState(replaceArtwork, null);
+  return (
+    <details className="mt-2 text-xs">
+      <summary className="cursor-pointer text-ink-500 hover:text-ink-800">Replace artwork</summary>
+      <form action={action} className="mt-2 space-y-2">
+        <input type="hidden" name="id" value={id} />
+        <input name="artwork" type="file" accept="image/png,image/webp" required className="input py-1 text-xs" aria-label={`New artwork for ${name}`} />
+        <SubmitButton className="btn btn-outline btn-sm" pendingText="Uploading…">Upload</SubmitButton>
+        <FormAlert state={state} />
+      </form>
+    </details>
   );
 }

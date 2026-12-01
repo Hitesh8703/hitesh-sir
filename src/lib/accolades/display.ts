@@ -63,7 +63,10 @@ export async function loadAccoladeBoard(): Promise<AccoladeBoard> {
     for (const s of input.students) {
       const ev = byStudent.get(s.id)!;
       // The secret accolade is invisible on a student's profile until THEY have earned it.
-      cards[s.id] = enabled.filter((def) => !def.secret || rowOf.has(`${s.id}|${def.id}`)).map((def) => {
+      // Accolades of another semester are shown only to students who already earned them.
+      cards[s.id] = enabled
+        .filter((def) => (!def.secret && !ev.notApplicable.has(def.id)) || rowOf.has(`${s.id}|${def.id}`))
+        .map((def) => {
         const row = rowOf.get(`${s.id}|${def.id}`);
         const held = !!row?.is_active;
         const statusText = held

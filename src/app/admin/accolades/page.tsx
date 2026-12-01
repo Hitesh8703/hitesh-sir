@@ -5,10 +5,10 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { EmptyState, PageHeader, StatCard } from "@/components/ui";
 import { SubmitButton } from "@/components/form-bits";
 import { RARITY_STYLE, formatWhen, type Rarity } from "@/lib/accolades/types";
-import { SUBJECT_ACCOLADES } from "@/lib/accolades/evaluate";
+import { MASTERY_CATEGORY } from "@/lib/accolades/evaluate";
 import { loadDeadlineData, type AccoladeDef } from "@/lib/accolades/engine";
 import { revokeHiddenGem, setAccoladeEnabled, setSubjectLink } from "./actions";
-import { CardThresholdsForm, DeadlineForm, EngineButtons, HiddenGemForm } from "./forms";
+import { ArtworkForm, CardThresholdsForm, DeadlineForm, EngineButtons, HiddenGemForm, MasteryAccoladeForm } from "./forms";
 
 export const metadata: Metadata = { title: "Accolades" };
 export const maxDuration = 60;
@@ -32,10 +32,10 @@ export default async function AdminAccoladesPage() {
   }
 
   const [{ data: defRows }, { data: holderRows }, { data: students }, { data: subjects }, { data: events }] = await Promise.all([
-    db.from("accolades").select("id, name, category, description, criteria, kind, rarity, artwork, manual_only, is_enabled, subject_id, sort_order").order("sort_order"),
+    db.from("accolades").select("*").order("sort_order"),
     db.from("student_accolades").select("student_id, accolade_id, is_active, note, last_earned_at"),
     db.from("profiles").select("id, full_name").eq("role", "student").eq("status", "active").order("full_name"),
-    db.from("subjects").select("id, name").order("name"),
+    db.from("subjects").select("*").order("name"),
     db.from("accolade_events").select("id, student_id, accolade_id, event, via, reason, created_at").order("id", { ascending: false }).limit(150),
   ]);
   const defs = (defRows ?? []) as AccoladeDef[];
@@ -65,13 +65,16 @@ export default async function AdminAccoladesPage() {
     id: number; accolade_id: string; action: string; old_term: string | null; new_term: string;
     old_deadline: string | null; new_deadline: string; reason: string | null; created_at: string;
   }[];
+  const { data: termRows, error: termErr } = await db.from("academic_terms").select("id, name, is_current, closed_at").order("created_at");
+  const openTerms = ((termRows ?? []) as { id: string; name: string; is_current: boolean; closed_at: string | null }[]).filter((t) => !t.closed_at);
+  const openSubjects = ((subjects ?? []) as { id: string; name: string; archived_at?: string | null }[]).filter((s) => !s.archived_at);
 
   return (
     <div className="space-y-10">
       <PageHeader
         eyebrow="Administrator"
         title="Accolades"
-        description="32 accolades awarded automatically from students' real progress. Permanent ones are kept forever; dynamic ones come and go with current performance."
+        description={`${defs.filter((d) => !d.secret).length} accolades awarded automatically from students' real progress. Permanent ones are kept forever; dynamic ones come and go with current performance.`}
         actions={<EngineButtons initialized={!!engine.initialized_at} />}
       />
 
@@ -156,7 +159,7 @@ export default async function AdminAccoladesPage() {
           <EmptyState title="Deadlines not set up">Run <code>supabase/accolades-3.sql</code> in Supabase to add this term&apos;s deadlines.</EmptyState>
         ) : (
           <ul className="grid gap-3 lg:grid-cols-2">
-            {SUBJECT_ACCOLADES.map((id) => {
+            {defs.filter((x) => x.category === MASTERY_CATEGORY).map(({ id }) => {
               const d = deadlineRows.find((r) => r.accolade_id === id);
               const def = defs.find((x) => x.id === id);
               const expired = !!d?.closed;
@@ -204,12 +207,35 @@ export default async function AdminAccoladesPage() {
         )}
       </section>
 
+      {!termErr && (
+        <section className="card space-y-4 p-6">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="font-display text-xl font-semibold">Add a subject-mastery accolade</h2>
+              <p className="text-sm text-ink-600">
+                For a new subject: students of that semester earn it by completing every PDF of the subject (before the deadline, if set).
+                Its history is checked straight away. Semesters are managed on the{" "}
+                <Link href="/admin/semesters" className="font-semibold underline">Semesters</Link> page.
+              </p>
+            </div>
+          </div>
+          <MasteryAccoladeForm
+            subjects={openSubjects.map((s) => ({ id: s.id, name: s.name }))}
+            terms={openTerms.map((t) => ({ id: t.id, name: t.name }))}
+            currentTermId={openTerms.find((t) => t.is_current)?.id ?? null}
+          />
+        </section>
+      )}
+
       <section className="space-y-4">
-        <h2 className="font-display text-xl font-semibold">All accolades</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-display text-xl font-semibold">All accolades</h2>
+          <Link href="/admin/accolades/audit" className="btn btn-outline btn-sm">Backfill audit report</Link>
+        </div>
         <ul className="grid gap-3 lg:grid-cols-2">
           {defs.map((d) => {
             const style = RARITY_STYLE[d.rarity as Rarity];
-            const isSubject = (SUBJECT_ACCOLADES as readonly string[]).includes(d.id);
+            const isSubject = d.category === MASTERY_CATEGORY;
             return (
               <li key={d.id} className={`card flex gap-4 p-4 ${d.is_enabled ? "" : "opacity-60"}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element -- local SVG artwork */}
@@ -226,6 +252,12 @@ export default async function AdminAccoladesPage() {
                   <p className="mt-1.5 text-xs text-ink-500">
                     Held now by <strong className="text-ink-800">{heldCount(d.id)}</strong> · ever earned by {everCount(d.id)}
                   </p>
+                  {!d.is_enabled && !d.backfilled_at && (
+                    <p className="mt-1 text-xs font-semibold text-amber-700">
+                      New · waiting for its artwork. Switching it on also checks everyone&apos;s history for it.
+                    </p>
+                  )}
+                  {!d.secret && <ArtworkForm id={d.id} name={d.name} />}
                   {isSubject && (
                     <form action={setSubjectLink} className="mt-2 flex flex-wrap items-center gap-2">
                       <input type="hidden" name="id" value={d.id} />

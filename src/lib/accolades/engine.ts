@@ -1,7 +1,7 @@
 import "server-only";
 import { after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { evaluateAccolades, SUBJECT_ACCOLADES, type EvalInput, type PaperKind, type SubjectAccoladeId } from "./evaluate";
+import { evaluateAccolades, MASTERY_CATEGORY, type EvalInput, type PaperKind } from "./evaluate";
 import { ensureEnigmaPaths } from "./enigma";
 import { syncCards } from "@/lib/cards/server";
 
@@ -29,7 +29,15 @@ export type AccoladeDef = {
   is_enabled: boolean;
   subject_id: string | null;
   sort_order: number;
+  /** Semester a subject-mastery accolade belongs to (null = every semester). */
+  term_id: string | null;
+  /** When its historical backfill ran; null = still to do (runs when it is switched on). */
+  backfilled_at: string | null;
 };
+
+/** Subject-mastery accolades are identified by category, so the admin can add more later. */
+export const isMastery = (d: Pick<AccoladeDef, "category" | "subject_id" | "secret">) =>
+  d.category === MASTERY_CATEGORY && !d.secret;
 
 export type StudentAccoladeRow = {
   student_id: string;
@@ -60,14 +68,48 @@ async function fetchAll<T>(build: (from: number, to: number) => PromiseLike<{ da
 
 const DEF_COLUMNS = "id, name, category, description, criteria, kind, rarity, artwork, manual_only, is_enabled, subject_id, sort_order";
 
-/** Accolade definitions. Works before and after the "secret" column exists (accolades-2.sql). */
+/** Accolade definitions. Works with older databases (before accolades-2.sql / accolades-4.sql). */
 async function loadDefs(db: Db): Promise<AccoladeDef[]> {
   try {
-    return await fetchAll<AccoladeDef>((f, t) => db.from("accolades").select(`${DEF_COLUMNS}, secret`).order("sort_order").range(f, t));
+    return await fetchAll<AccoladeDef>((f, t) =>
+      db.from("accolades").select(`${DEF_COLUMNS}, secret, term_id, backfilled_at`).order("sort_order").range(f, t));
   } catch {
-    const old = await fetchAll<Omit<AccoladeDef, "secret">>((f, t) => db.from("accolades").select(DEF_COLUMNS).order("sort_order").range(f, t));
-    return old.map((d) => ({ ...d, secret: false }));
+    // Before part 4: everything that exists was already backfilled.
+    const legacy = { term_id: null, backfilled_at: "legacy" };
+    try {
+      const old = await fetchAll<Omit<AccoladeDef, "term_id" | "backfilled_at">>((f, t) =>
+        db.from("accolades").select(`${DEF_COLUMNS}, secret`).order("sort_order").range(f, t));
+      return old.map((d) => ({ ...d, ...legacy }));
+    } catch {
+      const old = await fetchAll<Omit<AccoladeDef, "secret" | "term_id" | "backfilled_at">>((f, t) =>
+        db.from("accolades").select(DEF_COLUMNS).order("sort_order").range(f, t));
+      return old.map((d) => ({ ...d, secret: false, ...legacy }));
+    }
   }
+}
+
+/** Semesters, their subjects, archived subjects and each student's semester (empty before part 4). */
+async function loadTerms(db: Db) {
+  try {
+    const [terms, termSubjects, subjects, studentTerms] = await Promise.all([
+      fetchAll<NonNullable<EvalInput["terms"]>[number]>((f, t) => db.from("academic_terms").select("id, is_current, closed_at").order("id").range(f, t)),
+      fetchAll<NonNullable<EvalInput["termSubjects"]>[number]>((f, t) =>
+        db.from("term_subjects").select("term_id, subject_id").order("term_id").order("subject_id").range(f, t)),
+      fetchAll<NonNullable<EvalInput["subjects"]>[number]>((f, t) => db.from("subjects").select("id, archived_at").order("id").range(f, t)),
+      fetchAll<{ id: string; term_id: string | null }>((f, t) =>
+        db.from("profiles").select("id, term_id").eq("role", "student").order("id").range(f, t)),
+    ]);
+    if (!terms.length) return {};
+    return { terms, termSubjects, subjects, studentTerm: Object.fromEntries(studentTerms.map((s) => [s.id, s.term_id])) };
+  } catch {
+    return {};
+  }
+}
+
+/** Progress rows, with the first-view time when available. */
+async function loadProgress(db: Db): Promise<EvalInput["progress"]> {
+  return fetchAll<EvalInput["progress"][number]>((f, t) =>
+    db.from("paper_progress").select("student_id, paper_id, status, updated_at, first_viewed_at").order("student_id").order("paper_id").range(f, t));
 }
 
 /** Everything the rules need, straight from the existing tables. */
@@ -77,8 +119,7 @@ export async function loadEngineData(db: Db = createAdminClient()) {
       db.from("profiles").select("id, full_name").eq("role", "student").eq("status", "active").order("id").range(f, t)),
     fetchAll<{ id: string; subject_id: string; kind: PaperKind }>((f, t) =>
       db.from("papers").select("id, subject_id, kind").order("id").range(f, t)),
-    fetchAll<EvalInput["progress"][number]>((f, t) =>
-      db.from("paper_progress").select("student_id, paper_id, status, updated_at").order("student_id").order("paper_id").range(f, t)),
+    loadProgress(db),
     loadCompletions(db),
     loadDefs(db),
     fetchAll<StudentAccoladeRow>((f, t) =>
@@ -87,10 +128,8 @@ export async function loadEngineData(db: Db = createAdminClient()) {
       db.from("accolade_student_state").select("student_id, comeback_armed").order("student_id").range(f, t)),
   ]);
 
-  const subjectOf = Object.fromEntries(
-    SUBJECT_ACCOLADES.map((a) => [a, defs.find((d) => d.id === a)?.subject_id ?? null]),
-  ) as Record<SubjectAccoladeId, string | null>;
-  const { deadlines, publications } = await loadDeadlineData(db);
+  const mastery = defs.filter((d) => isMastery(d) && d.is_enabled).map((d) => ({ id: d.id, subject_id: d.subject_id, term_id: d.term_id }));
+  const [{ deadlines, publications }, termData] = await Promise.all([loadDeadlineData(db), loadTerms(db)]);
   const everEarned = new Map<string, Set<string>>();
   const activeNow = new Map<string, Set<string>>();
   for (const r of rows) {
@@ -109,10 +148,12 @@ export async function loadEngineData(db: Db = createAdminClient()) {
     papers,
     progress,
     completions,
-    subjectOf,
+    mastery,
+    ...termData,
     everEarned,
     activeNow,
     comebackArmed: new Map(states.map((s) => [s.student_id, s.comeback_armed])),
+    enabled: new Set(defs.filter((d) => d.is_enabled).map((d) => d.id)),
     deadlines,
     publications,
   };
@@ -164,6 +205,9 @@ async function evaluateAndApply(db: Db, via: Via): Promise<number> {
       // Deactivated: history kept, nothing changes. Manual (Hidden Gem) and secret (The Enigma)
       // accolades are never touched by the rules engine.
       if (!def.is_enabled || def.manual_only || def.secret) continue;
+      // A newly switched-on accolade gets its historical backfill on this pass (marked
+      // retroactive, with the proven achievement time); after that it runs normally.
+      const viaFor: Via = def.backfilled_at ? via : "backfill";
       const row = rowOf.get(`${s.id}|${def.id}`);
       const eligible = ev.eligible.has(def.id);
       const shouldAward = eligible && !row?.is_active;
@@ -178,9 +222,10 @@ async function evaluateAndApply(db: Db, via: Via): Promise<number> {
             first_earned_at: now,
             last_earned_at: now,
             times_earned: 1,
-            retroactive: via === "backfill",
-            achieved_at: via === "backfill" ? (ev.achievedAt[def.id] ?? null) : null,
+            retroactive: viaFor === "backfill",
+            achieved_at: viaFor === "backfill" ? (ev.achievedAt[def.id] ?? null) : null,
             updated_at: now,
+            ...(ev.context[def.id] && def.backfilled_at !== "legacy" ? { context: ev.context[def.id] } : {}),
           });
           if (error && error.code !== "23505") throw new Error(error.message); // 23505 = already exists (never duplicate)
         } else {
@@ -196,7 +241,7 @@ async function evaluateAndApply(db: Db, via: Via): Promise<number> {
           student_id: s.id,
           accolade_id: def.id,
           event: "awarded",
-          via,
+          via: viaFor,
           reason: ev.status[def.id] ?? null,
         });
         changes++;
@@ -209,10 +254,17 @@ async function evaluateAndApply(db: Db, via: Via): Promise<number> {
           .eq("accolade_id", def.id)
           .eq("is_active", true);
         if (error) throw new Error(error.message);
-        await db.from("accolade_events").insert({ student_id: s.id, accolade_id: def.id, event: "revoked", via, reason });
+        await db.from("accolade_events").insert({ student_id: s.id, accolade_id: def.id, event: "revoked", via: viaFor, reason });
         changes++;
       }
     }
+  }
+
+  // Backfill finished for every switched-on accolade that still needed it.
+  const backfilled = defs.filter((d) => d.is_enabled && !d.backfilled_at && !d.manual_only && !d.secret).map((d) => d.id);
+  if (backfilled.length) {
+    const { error } = await db.from("accolades").update({ backfilled_at: now }).in("id", backfilled).is("backfilled_at", null);
+    if (error) throw new Error(error.message);
   }
 
   // Remember ranks and Comeback eligibility for next time.

@@ -4,11 +4,16 @@ import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { runAccoladeEngine } from "@/lib/accolades/engine";
-import { SUBJECT_ACCOLADES } from "@/lib/accolades/evaluate";
+import { MASTERY_CATEGORY } from "@/lib/accolades/evaluate";
 import type { ActionState } from "@/lib/types";
 
 function done() {
   revalidatePath("/", "layout");
+}
+
+async function isMasteryAccolade(id: string) {
+  const { data } = await createAdminClient().from("accolades").select("category").eq("id", id).maybeSingle<{ category: string }>();
+  return data?.category === MASTERY_CATEGORY;
 }
 
 /** One-time historical backfill (safe to repeat: it never duplicates awards). */
@@ -36,6 +41,7 @@ export async function setAccoladeEnabled(formData: FormData) {
   const enabled = formData.get("enabled") === "true";
   const db = createAdminClient();
   await db.from("accolades").update({ is_enabled: enabled, updated_at: new Date().toISOString() }).eq("id", id);
+  await adminAudit(enabled ? "accolade_switched_on" : "accolade_switched_off", { accolade: id });
   // Re-enabling recalculates eligibility (history is never deleted either way).
   if (enabled) await runAccoladeEngine({ wait: true });
   done();
@@ -45,7 +51,7 @@ export async function setSubjectLink(formData: FormData) {
   await requireAdmin();
   const id = String(formData.get("id") ?? "");
   const subjectId = String(formData.get("subjectId") ?? "") || null;
-  if (!(SUBJECT_ACCOLADES as readonly string[]).includes(id)) return;
+  if (!(await isMasteryAccolade(id))) return;
   await createAdminClient().from("accolades").update({ subject_id: subjectId, updated_at: new Date().toISOString() }).eq("id", id);
   await runAccoladeEngine({ wait: true });
   done();
@@ -122,7 +128,7 @@ function istInputToIso(value: string): string | null {
 export async function changeDeadline(_prev: ActionState, formData: FormData): Promise<ActionState> {
   await requireAdmin();
   const accoladeId = String(formData.get("accoladeId") ?? "");
-  if (!(SUBJECT_ACCOLADES as readonly string[]).includes(accoladeId)) return { error: "Deadlines apply only to the five subject accolades." };
+  if (!(await isMasteryAccolade(accoladeId))) return { error: "Deadlines apply only to subject-mastery accolades." };
   const newDeadline = istInputToIso(String(formData.get("deadline") ?? ""));
   const reason = String(formData.get("reason") ?? "").trim().slice(0, 300);
   const newTermInput = String(formData.get("term") ?? "").trim().slice(0, 80);
@@ -159,6 +165,88 @@ export async function changeDeadline(_prev: ActionState, formData: FormData): Pr
   await runAccoladeEngine({ wait: true });
   done();
   return { success: action === "new_term" ? `New term "${term}" started.` : "Deadline updated and recorded." };
+}
+
+// ---------------- Artwork uploads and new subject-mastery accolades ----------------
+
+const ART_BUCKET = "accolade-art";
+const MAX_ART_BYTES = 900 * 1024; // stays under the 1 MB server-action request limit
+
+/** Validates a PNG/WebP by its actual bytes (not just its name) and uploads it. */
+async function uploadArtwork(id: string, file: FormDataEntryValue | null): Promise<{ url: string } | { error: string }> {
+  if (!(file instanceof File) || file.size === 0) return { error: "Please choose an artwork image (PNG or WebP)." };
+  if (file.size > MAX_ART_BYTES) return { error: "The image must be smaller than 900 KB." };
+  const buf = Buffer.from(await file.arrayBuffer());
+  const isPng = buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+  const isWebp = buf.subarray(0, 4).toString("ascii") === "RIFF" && buf.subarray(8, 12).toString("ascii") === "WEBP";
+  if (!isPng && !isWebp) return { error: "Only PNG or WebP images are allowed." };
+  const path = `${id}-${Date.now()}.${isPng ? "png" : "webp"}`;
+  const storage = createAdminClient().storage.from(ART_BUCKET);
+  const { error } = await storage.upload(path, buf, { contentType: isPng ? "image/png" : "image/webp", upsert: false });
+  if (error) return { error: `Upload failed: ${error.message}. Has supabase/accolades-4.sql been run?` };
+  return { url: storage.getPublicUrl(path).data.publicUrl };
+}
+
+async function adminAudit(action: string, details: Record<string, unknown>) {
+  await createAdminClient().from("accolade_admin_audit").insert({ action, details });
+}
+
+export async function replaceArtwork(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const id = String(formData.get("id") ?? "");
+  const db = createAdminClient();
+  const { data: def } = await db.from("accolades").select("name, artwork, secret").eq("id", id).maybeSingle<{ name: string; artwork: string; secret: boolean }>();
+  if (!def || def.secret) return { error: "This accolade's artwork cannot be changed here." };
+  const up = await uploadArtwork(id, formData.get("artwork"));
+  if ("error" in up) return up;
+  const { error } = await db.from("accolades").update({ artwork: up.url, updated_at: new Date().toISOString() }).eq("id", id);
+  if (error) return { error: `Could not save: ${error.message}` };
+  await adminAudit("artwork_replaced", { accolade: def.name, old: def.artwork, new: up.url });
+  done();
+  return { success: `New artwork saved for ${def.name}.` };
+}
+
+export async function createMasteryAccolade(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const db = createAdminClient();
+  const subjectId = String(formData.get("subjectId") ?? "");
+  const termId = String(formData.get("termId") ?? "");
+  const name = String(formData.get("name") ?? "").trim().slice(0, 60);
+  const description = String(formData.get("description") ?? "").trim().slice(0, 200);
+  const deadlineInput = String(formData.get("deadline") ?? "");
+  if (!name || !description) return { error: "Please enter a name and a short description." };
+  const [{ data: subject }, { data: term }] = await Promise.all([
+    db.from("subjects").select("id, name").eq("id", subjectId).maybeSingle<{ id: string; name: string }>(),
+    db.from("academic_terms").select("id, name, closed_at").eq("id", termId).maybeSingle<{ id: string; name: string; closed_at: string | null }>(),
+  ]);
+  if (!subject) return { error: "Please choose a subject." };
+  if (!term || term.closed_at) return { error: "Please choose an open semester." };
+  const deadline = deadlineInput ? istInputToIso(deadlineInput) : null;
+  if (deadlineInput && (!deadline || Date.parse(deadline) <= Date.now())) return { error: "The deadline must be a valid date and time in the future." };
+  const { data: dup } = await db.from("accolades").select("id").eq("category", MASTERY_CATEGORY).eq("subject_id", subject.id).eq("term_id", term.id).limit(1);
+  if (dup?.length) return { error: `${subject.name} already has a mastery accolade in ${term.name}.` };
+
+  const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "mastery";
+  const id = `${slug}-${crypto.randomUUID().slice(0, 6)}`;
+  const up = await uploadArtwork(id, formData.get("artwork"));
+  if ("error" in up) return up;
+  const { data: last } = await db.from("accolades").select("sort_order").order("sort_order", { ascending: false }).limit(1);
+  const { error } = await db.from("accolades").insert({
+    id, name, category: MASTERY_CATEGORY, kind: "permanent", rarity: "uncommon", manual_only: false, is_enabled: true,
+    artwork: up.url, subject_id: subject.id, term_id: term.id, description,
+    criteria: `Complete every question paper AND study-material PDF available in ${subject.name}${deadline ? " before the deadline" : " at the time"}.`,
+    sort_order: ((last?.[0]?.sort_order as number) ?? 100) + 1,
+    backfilled_at: null, // its history is checked on the next engine run
+  });
+  if (error) return { error: error.code === "23505" ? "Please try again (name clash)." : `Could not create it: ${error.message}` };
+  if (deadline) {
+    await db.from("accolade_deadlines").insert({ accolade_id: id, term: term.name, deadline });
+    await db.from("accolade_deadline_audit").insert({ accolade_id: id, action: "created", new_term: term.name, new_deadline: deadline, reason: "New subject-mastery accolade" });
+  }
+  await adminAudit("mastery_accolade_created", { accolade: name, subject: subject.name, term: term.name, deadline });
+  await runAccoladeEngine({ wait: true });
+  done();
+  return { success: `${name} created for ${subject.name} (${term.name}).` };
 }
 
 // ---------------- Identity card class thresholds ----------------
