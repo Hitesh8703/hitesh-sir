@@ -95,14 +95,20 @@ export function CardThresholdsForm({ values }: { values: Record<string, number> 
     ["gold", "Gold"],
     ["diamond", "Diamond"],
     ["mythic", "Mythic"],
+    ["obsidian", "Obsidian"],
+    ["celestial", "Celestial"],
+    ["ethereal", "Ethereal"],
+    ["divine", "Divine"],
+    ["transcendent", "Transcendent"],
+    ["apex", "Apex"],
   ] as const;
   return (
     <form action={action} className="space-y-3">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
         {rows.map(([id, label]) => (
           <label key={id} className="text-sm">
             <span className="label">{label}</span>
-            <input id={`card-${id}`} name={id} type="number" min={1} max={100} defaultValue={values[id]} required className="input" />
+            <input id={`card-${id}`} name={id} type="number" min={1} max={200} defaultValue={values[id]} required className="input" />
           </label>
         ))}
       </div>

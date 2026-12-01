@@ -4,6 +4,7 @@ import type { AccoladeCard } from "@/lib/accolades/types";
 import { AccoladeStrip } from "@/components/accolades";
 import { CardPeek } from "@/components/card-peek";
 import type { StudentCardData } from "@/components/student-card";
+import { nameStyleClass } from "@/lib/cards/art";
 
 const MEDALS = ["🥇", "🥈", "🥉"];
 
@@ -71,7 +72,7 @@ export function Leaderboard({
                       <p className="flex min-w-0 items-center gap-1.5 pt-1 font-medium">
                         <span className="min-w-0 truncate">
                           <Link href={`/accolades?student=${r.id}`} className="hover:text-gold-700 hover:underline" title={`See ${r.name}'s accolades and card`}>
-                            {r.name}
+                            <span className={cards?.[r.id] ? nameStyleClass(cards[r.id].cls) : undefined}>{r.name}</span>
                           </Link>
                           {me && <span className="ml-1.5 text-xs font-semibold text-gold-700">(you)</span>}
                         </span>
@@ -108,7 +109,7 @@ export function Leaderboard({
                 <span className="mt-1.5 size-2 shrink-0 rounded-full bg-emerald-500" />
                 <div className="min-w-0">
                   <p>
-                    <span className="font-semibold">{c.studentName}</span> completed{" "}
+                    <span className={cards?.[c.studentId] ? nameStyleClass(cards[c.studentId].cls) : "font-semibold"}>{c.studentName}</span> completed{" "}
                     <span className="font-medium">{c.paperTitle}</span>
                   </p>
                   <p className="text-xs text-ink-500">

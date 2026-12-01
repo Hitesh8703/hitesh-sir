@@ -253,9 +253,9 @@ export async function createMasteryAccolade(_prev: ActionState, formData: FormDa
 
 export async function updateCardThresholds(_prev: ActionState, formData: FormData): Promise<ActionState> {
   await requireAdmin();
-  const classes = ["silver", "gold", "diamond", "mythic"] as const;
+  const classes = ["silver", "gold", "diamond", "mythic", "obsidian", "celestial", "ethereal", "divine", "transcendent", "apex"] as const;
   const values = classes.map((c) => Number(formData.get(c)));
-  if (values.some((v) => !Number.isInteger(v) || v < 1 || v > 100)) return { error: "Each threshold must be a whole number from 1 to 100." };
+  if (values.some((v) => !Number.isInteger(v) || v < 1 || v > 200)) return { error: "Each threshold must be a whole number from 1 to 200." };
   for (let i = 1; i < values.length; i++) if (values[i] <= values[i - 1]) return { error: "Each class must need more accolades than the one before it." };
   const db = createAdminClient();
   for (let i = 0; i < classes.length; i++) {

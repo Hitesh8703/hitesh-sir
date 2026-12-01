@@ -67,7 +67,7 @@ export default async function AccoladesPage({ searchParams }: { searchParams: Pr
         <div className="grid gap-8 lg:grid-cols-[320px_minmax(0,1fr)] lg:items-start">
           {card ? (
             <div className="lg:sticky lg:top-24">
-              <CardShowcase key={selectedId} data={card} own={isMe && !admin} seenClass={card.seenClass} subjects={cardsBundle.subjects} />
+              <CardShowcase key={selectedId} data={card} own={isMe && !admin} seenClass={card.seenClass} />
             </div>
           ) : (
             <div className="hidden lg:block" />

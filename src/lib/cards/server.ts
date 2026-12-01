@@ -7,12 +7,12 @@ import type { StudentCardData } from "@/components/student-card";
 /*
  * Student identity cards — trusted server code only.
  * The class is computed here from the accolade history; students can only choose
- * their Strong Subject. Upgrades are permanent: a card never moves down a class.
+ * nothing on their card. Upgrades are permanent: a card never moves down a class.
  */
 
 type Db = ReturnType<typeof createAdminClient>;
 type Threshold = { class: CardClass; min_distinct: number; sort_order: number };
-type CardRow = { student_id: string; serial_no: number; card_class: CardClass; strong_subject_id: string | null; seen_class: string | null };
+type CardRow = { student_id: string; serial_no: number; card_class: CardClass; seen_class: string | null };
 
 const order = (cls: string, t: Threshold[]) => t.find((x) => x.class === cls)?.sort_order ?? 0;
 
@@ -30,7 +30,7 @@ export async function syncCards(db: Db = createAdminClient()): Promise<void> {
   if (!thresholds) return; // cards not installed yet
   const [{ data: students }, { data: cards }, { data: rows }] = await Promise.all([
     db.from("profiles").select("id").eq("role", "student").eq("status", "active"),
-    db.from("student_cards").select("student_id, serial_no, card_class, strong_subject_id, seen_class"),
+    db.from("student_cards").select("student_id, serial_no, card_class, seen_class"),
     db.from("student_accolades").select("student_id, accolade_id"),
   ]);
   const cardOf = new Map(((cards ?? []) as CardRow[]).map((c) => [c.student_id, c]));
@@ -53,7 +53,7 @@ export async function syncCards(db: Db = createAdminClient()): Promise<void> {
       const { data: created } = await db
         .from("student_cards")
         .insert({ student_id: s.id, card_class: "bronze", seen_class: "bronze", class_since: now })
-        .select("student_id, serial_no, card_class, strong_subject_id, seen_class")
+        .select("student_id, serial_no, card_class, seen_class")
         .maybeSingle<CardRow>();
       if (!created) continue; // created concurrently elsewhere: next run handles it
       await db.from("card_evolutions").upsert(
@@ -90,22 +90,19 @@ const SEALS = ["completionist", "five-star-student", "hidden-gem"];
 export type CardsBundle = {
   installed: boolean;
   cards: Record<string, StudentCardData & { seenClass: CardClass | null }>;
-  subjects: { id: string; name: string }[];
 };
 
 /** Everything needed to draw every active student's card (read-only). */
 export async function loadCards(board: AccoladeBoard): Promise<CardsBundle> {
-  const empty: CardsBundle = { installed: false, cards: {}, subjects: [] };
+  const empty: CardsBundle = { installed: false, cards: {} };
   if (!board.installed) return empty;
   try {
     const db = createAdminClient();
-    const [{ data: cardRows, error }, { data: subjects }, { data: rows }] = await Promise.all([
-      db.from("student_cards").select("student_id, serial_no, card_class, strong_subject_id, seen_class"),
-      db.from("subjects").select("id, name").order("name"),
+    const [{ data: cardRows, error }, { data: rows }] = await Promise.all([
+      db.from("student_cards").select("student_id, serial_no, card_class, seen_class"),
       db.from("student_accolades").select("student_id, accolade_id"),
     ]);
     if (error) return empty;
-    const subjectName = new Map(((subjects ?? []) as { id: string; name: string }[]).map((s) => [s.id, s.name]));
     const distinct = new Map<string, Set<string>>();
     for (const r of (rows ?? []) as { student_id: string; accolade_id: string }[]) {
       if (!distinct.has(r.student_id)) distinct.set(r.student_id, new Set());
@@ -137,7 +134,6 @@ export async function loadCards(board: AccoladeBoard): Promise<CardsBundle> {
         papers: m?.completedQP ?? 0,
         materials: m?.completedSM ?? 0,
         distinct: distinct.get(card.student_id)?.size ?? 0,
-        strongSubject: card.strong_subject_id ? (subjectName.get(card.strong_subject_id) ?? null) : null,
         medals,
         deco: {
           subjectPips: SUBJECTS.map(ever),
@@ -150,21 +146,11 @@ export async function loadCards(board: AccoladeBoard): Promise<CardsBundle> {
         seenClass: (card.seen_class as CardClass | null) ?? null,
       };
     }
-    return { installed: true, cards: out, subjects: (subjects ?? []) as { id: string; name: string }[] };
+    return { installed: true, cards: out };
   } catch (e) {
     console.error("Could not load cards:", e);
     return empty;
   }
-}
-
-export async function setStrongSubjectFor(studentId: string, subjectId: string | null) {
-  const db = createAdminClient();
-  if (subjectId) {
-    const { data } = await db.from("subjects").select("id").eq("id", subjectId).maybeSingle();
-    if (!data) return { error: "That subject doesn't exist." };
-  }
-  const { error } = await db.from("student_cards").update({ strong_subject_id: subjectId }).eq("student_id", studentId);
-  return error ? { error: "Could not save. Please try again." } : {};
 }
 
 export async function markSeenFor(studentId: string) {

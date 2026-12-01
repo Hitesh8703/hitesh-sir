@@ -2,7 +2,7 @@
 
 import "./student-card.css";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CLASS_STYLE, FOIL_MASK, FRAME_MASK, baseSvg, frameSvg, type CardClass, type Decorations } from "@/lib/cards/art";
+import { CLASS_STYLE, FOIL_MASK, FRAME_MASK, baseSvg, frameSvg, tierOf, type CardClass, type Decorations } from "@/lib/cards/art";
 
 export type StudentCardData = {
   studentId: string;
@@ -13,7 +13,6 @@ export type StudentCardData = {
   papers: number;
   materials: number;
   distinct: number;
-  strongSubject: string | null;
   medals: { id: string; name: string; artwork: string }[];
   deco: Decorations;
   crown: boolean;
@@ -104,14 +103,14 @@ export function StudentCard({ data, reveal = false, idSuffix = "" }: { data: Stu
     };
   }, [reveal, reduce]);
 
-  // Floating micro-particles (Diamond and Mythic), paused when off screen.
+  // Floating micro-particles (Diamond and above), paused when off screen.
+  const particles = c.particles;
   useEffect(() => {
-    if (reduce || !canvas.current || (data.cls !== "diamond" && data.cls !== "mythic")) return;
+    if (reduce || !canvas.current || !particles) return;
     const ctx = canvas.current.getContext("2d");
     if (!ctx) return;
-    const n = data.cls === "mythic" ? 46 : 30;
-    const ps = Array.from({ length: n }, () => ({ x: Math.random() * 300, y: Math.random() * 420, r: Math.random() * 1.3 + 0.3, v: Math.random() * 0.25 + 0.06, p: Math.random() * 6.28 }));
-    const hues = data.cls === "mythic" ? [320, 45, 160, 220, 280] : [190, 210, 260];
+    const { n, hues, light, speed } = particles;
+    const ps = Array.from({ length: n }, () => ({ x: Math.random() * 300, y: Math.random() * 420, r: Math.random() * 1.3 + 0.3, v: (Math.random() * 0.25 + 0.06) * speed, p: Math.random() * 6.28 }));
     let visible = true;
     let raf = 0;
     const io = new IntersectionObserver(([e]) => (visible = e.isIntersecting));
@@ -126,7 +125,7 @@ export function StudentCard({ data, reveal = false, idSuffix = "" }: { data: Stu
             q.y = 424;
             q.x = Math.random() * 300;
           }
-          ctx.fillStyle = `hsla(${hues[(q.x | 0) % hues.length]} 100% 85% / ${0.35 + 0.45 * Math.sin(q.p)})`;
+          ctx.fillStyle = `hsla(${hues[(q.x | 0) % hues.length]} 100% ${light}% / ${0.35 + 0.45 * Math.sin(q.p)})`;
           ctx.beginPath();
           ctx.arc(q.x + Math.sin(q.p) * 1.5, q.y, q.r, 0, 6.28);
           ctx.fill();
@@ -139,7 +138,7 @@ export function StudentCard({ data, reveal = false, idSuffix = "" }: { data: Stu
       cancelAnimationFrame(raf);
       io.disconnect();
     };
-  }, [reduce, data.cls]);
+  }, [reduce, particles]);
 
   const move = (x: number, y: number) => {
     const el = ref.current;
@@ -168,12 +167,13 @@ export function StudentCard({ data, reveal = false, idSuffix = "" }: { data: Stu
     "--foil-rest": String(c.foilRest), "--frame-mask": FRAME_MASK, "--sweep": `${c.metal[2]}cc`,
   } as React.CSSProperties;
 
-  const label = `${c.name} identity card for ${data.name}: rank ${data.rank}, ${data.papers} question papers and ${data.materials} study materials completed, ${data.distinct} different accolades${data.strongSubject ? `, strong subject ${data.strongSubject}` : ""}, serial HS-26-${data.serial}`;
+  const label = `${c.name} identity card for ${data.name}: rank ${data.rank}, ${data.papers} question papers and ${data.materials} study materials completed, ${data.distinct} different accolades, serial HS-26-${data.serial}`;
 
   return (
     <div
       ref={ref}
-      className={`hsc ${revealing ? "hsc-reveal" : ""}`}
+      className={`hsc hsc-${data.cls} ${revealing ? "hsc-reveal" : ""}`}
+      data-tier={tierOf(data.cls)}
       style={style}
       role="img"
       aria-label={label}
@@ -191,10 +191,15 @@ export function StudentCard({ data, reveal = false, idSuffix = "" }: { data: Stu
       <div className="hsc-tilt">
         <div className="hsc-layer hsc-baseL" dangerouslySetInnerHTML={{ __html: base }} />
         <div className="hsc-layer hsc-frameL" dangerouslySetInnerHTML={{ __html: frame }} />
-        {data.cls === "mythic" && <div className="hsc-layer hsc-halo hsc-clip" />}
+        {c.fx.includes("radiance") && <div className="hsc-layer hsc-radiance hsc-clip" />}
+        {c.fx.includes("halo") && <div className="hsc-layer hsc-halo hsc-clip" />}
+        {c.fx.includes("aurora") && <div className="hsc-layer hsc-aurora hsc-clip" />}
         <div className="hsc-layer hsc-foil hsc-clip" />
+        {c.fx.includes("spectral") && <div className="hsc-layer hsc-spectral hsc-clip" />}
         <div className="hsc-layer hsc-sweep hsc-clip" />
-        {(data.cls === "diamond" || data.cls === "mythic") && <canvas ref={canvas} className="hsc-layer hsc-fx" width={300} height={420} />}
+        {c.fx.includes("sweep2") && <div className="hsc-layer hsc-sweep hsc-sweep2 hsc-clip" />}
+        {particles && <canvas ref={canvas} className="hsc-layer hsc-fx" width={300} height={420} />}
+        {c.fx.includes("glass") && <div className="hsc-layer hsc-glass hsc-clip" />}
         {data.secret && <div className="hsc-layer hsc-cipher hsc-clip" />}
         <div className="hsc-layer hsc-content">
           <div className="hsc-top">
@@ -226,9 +231,6 @@ export function StudentCard({ data, reveal = false, idSuffix = "" }: { data: Stu
               <small>Accolades</small>
             </div>
           </div>
-          <div className="hsc-strong">
-            Strong subject · <em>{data.strongSubject ?? "Not chosen"}</em>
-          </div>
           <div className="hsc-medals">
             {[0, 1, 2].map((i) => {
               const m = data.medals[i];
@@ -256,11 +258,14 @@ export function CardEvolution({ data, from, onDone }: { data: StudentCardData; f
   const [phase, setPhase] = useState<"old" | "new">("old");
   const reduce = usePrefersReducedMotion();
   const c = CLASS_STYLE[data.cls];
+  const tier = tierOf(data.cls);
   const button = useRef<HTMLButtonElement>(null);
+  // Higher classes get a longer, richer charge-up before the new card is revealed.
+  const charge = tier >= 11 ? 2900 : tier >= 9 ? 2300 : tier >= 6 ? 2000 : 1700;
   useEffect(() => {
-    const t = setTimeout(() => setPhase("new"), reduce ? 0 : 1700);
+    const t = setTimeout(() => setPhase("new"), reduce ? 0 : charge);
     return () => clearTimeout(t);
-  }, [reduce]);
+  }, [reduce, charge]);
   useEffect(() => {
     if (phase === "new") button.current?.focus();
   }, [phase]);
@@ -270,7 +275,7 @@ export function CardEvolution({ data, from, onDone }: { data: StudentCardData; f
     return () => window.removeEventListener("keydown", onKey);
   }, [onDone]);
   return (
-    <div className="hsc-evo" role="dialog" aria-modal="true" aria-label={`Your card was upgraded to ${c.name}`} style={{ "--evo-hi": c.hi, "--evo-glow": c.flash } as React.CSSProperties}>
+    <div className={`hsc-evo hsc-evo-${data.cls} ${phase === "new" ? "hsc-evo-done" : ""}`} data-tier={tier} role="dialog" aria-modal="true" aria-label={`Your card was upgraded to ${c.name}`} style={{ "--evo-hi": c.hi, "--evo-glow": c.flash, "--evo-acc": c.accent, "--evo-charge": `${charge}ms` } as React.CSSProperties}>
       <div className="hsc-evo-inner">
         <p className="hsc-evo-title">
           {phase === "old" ? "Your card is evolving…" : "Upgraded to"}
@@ -278,6 +283,10 @@ export function CardEvolution({ data, from, onDone }: { data: StudentCardData; f
         </p>
         <div className="hsc-evo-stage">
           <div className="hsc-evo-burst" />
+          {tier >= 6 && <div className="hsc-evo-ring" />}
+          {tier >= 8 && <div className="hsc-evo-ring hsc-evo-ring2" />}
+          {tier >= 9 && <div className="hsc-evo-rays" />}
+          {tier >= 11 && <div className="hsc-evo-ring hsc-evo-ring3" />}
           {phase === "old" ? (
             <div className="hsc-evo-out">
               <StudentCard data={{ ...data, cls: from }} idSuffix="old" />

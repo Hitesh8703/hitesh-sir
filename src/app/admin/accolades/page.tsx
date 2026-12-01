@@ -55,7 +55,7 @@ export default async function AdminAccoladesPage() {
   const cardThresholds = thresholdRows?.length ? Object.fromEntries(thresholdRows.map((r) => [r.class as string, r.min_distinct as number])) : null;
   const classTally = new Map<string, number>();
   for (const r of (cardRows ?? []) as { student_id: string; card_class: string }[]) if (activeIds.has(r.student_id)) classTally.set(r.card_class, (classTally.get(r.card_class) ?? 0) + 1);
-  const cardClassCounts = ["mythic", "diamond", "gold", "silver", "bronze"].filter((k) => classTally.get(k)).map((k) => `${classTally.get(k)} ${k[0].toUpperCase()}${k.slice(1)}`).join(", ");
+  const cardClassCounts = ["apex", "transcendent", "divine", "ethereal", "celestial", "obsidian", "mythic", "diamond", "gold", "silver", "bronze"].filter((k) => classTally.get(k)).map((k) => `${classTally.get(k)} ${k[0].toUpperCase()}${k.slice(1)}`).join(", ");
   const { data: auditRows } = await db
     .from("accolade_deadline_audit")
     .select("id, accolade_id, action, old_term, new_term, old_deadline, new_deadline, reason, created_at")

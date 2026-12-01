@@ -3,7 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { rankStudents } from "@/lib/ranking";
 
 export type LeaderboardRow = { id: string; name: string; viewed: number; completed: number };
-export type RecentCompletion = { studentName: string; paperTitle: string; subjectName: string; completedAt: string };
+export type RecentCompletion = { studentId: string; studentName: string; paperTitle: string; subjectName: string; completedAt: string };
 
 type ProgressRow = {
   student_id: string;
@@ -61,6 +61,7 @@ export async function loadLeaderboard() {
     .sort((a, b) => b.completed_at!.localeCompare(a.completed_at!))
     .slice(0, 6)
     .map((p) => ({
+      studentId: p.student_id,
       studentName: names.get(p.student_id)!,
       paperTitle: p.papers!.title,
       subjectName: p.papers!.subjects?.name ?? "",
