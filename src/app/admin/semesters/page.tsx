@@ -179,7 +179,7 @@ export default async function SemestersPage() {
             {(log.data ?? []).map((l) => (
               <li key={l.id as number} className="flex flex-wrap justify-between gap-2 px-4 py-2">
                 <span className="font-medium">{String(l.action).replaceAll("_", " ")}</span>
-                <span className="min-w-0 flex-1 truncate text-ink-600">{summarise(l.details as Record<string, unknown>)}</span>
+                <span className="min-w-0 flex-1 basis-56 text-ink-600 wrap-anywhere">{summarise(l.details as Record<string, unknown>)}</span>
                 <span className="text-xs text-ink-500">{new Date(l.created_at as string).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}</span>
               </li>
             ))}
@@ -193,6 +193,6 @@ export default async function SemestersPage() {
 function summarise(d: Record<string, unknown>) {
   return Object.entries(d)
     .filter(([, v]) => v !== null && v !== undefined && !(Array.isArray(v) && v.length === 0))
-    .map(([k, v]) => `${k.replaceAll("_", " ")}: ${Array.isArray(v) ? `${v.length} item${v.length === 1 ? "" : "s"}` : typeof v === "object" ? "…" : String(v)}`)
+    .map(([k, v]) => `${k.replaceAll("_", " ")}: ${Array.isArray(v) ? `${v.length} item${v.length === 1 ? "" : "s"}` : typeof v === "object" ? "…" : /^\d{4}-\d{2}-\d{2}T/.test(String(v)) ? new Date(Date.parse(String(v)) - (k === "ends" ? 1 : 0)).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" }) : String(v)}`)
     .join(" · ");
 }

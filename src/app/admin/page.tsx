@@ -172,7 +172,7 @@ function RankedList({
               <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-ink-100 text-sm font-semibold text-ink-700">{i + 1}</span>
               <div className="min-w-0 flex-1">
                 <div className="flex justify-between gap-3 text-sm">
-                  <span className="truncate font-medium">{r.title}</span>
+                  <span className="min-w-0 font-medium wrap-anywhere">{r.title}</span>
                   <span className="shrink-0 text-ink-600">
                     {r.value} {unit}
                   </span>

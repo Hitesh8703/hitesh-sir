@@ -21,7 +21,7 @@ export function StatCard({
       }
     >
       <p className={`text-sm ${"text-ink-500"}`}>{label}</p>
-      <p className="mt-2 font-display text-3xl font-semibold tracking-tight">{value}</p>
+      <p className={`mt-2 font-display font-semibold tracking-tight ${typeof value === "string" && value.length > 10 ? "text-lg" : "text-3xl"}`}>{value}</p>
       {hint && <p className={`mt-1 text-xs ${accent ? "text-gold-300" : "text-ink-500"}`}>{hint}</p>}
     </div>
   );
