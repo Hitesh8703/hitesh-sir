@@ -8,7 +8,7 @@ import { loadAccoladeBoard } from "@/lib/accolades/display";
 import { loadCards } from "@/lib/cards/server";
 import { CardShowcase } from "@/components/card-showcase";
 
-export const metadata: Metadata = { title: "Accolades" };
+export const metadata: Metadata = { title: "Achievements" };
 
 export default async function AccoladesPage({ searchParams }: { searchParams: Promise<{ student?: string }> }) {
   const { user, profile } = await requireUser();
@@ -18,7 +18,7 @@ export default async function AccoladesPage({ searchParams }: { searchParams: Pr
   if (!board.installed || !board.initialized) {
     return (
       <div className="space-y-8">
-        <PageHeader eyebrow="Accolades" title="Accolades are coming soon" />
+        <PageHeader eyebrow="Achievements" title="Accolades are coming soon" />
         <EmptyState title="Not switched on yet">Hitesh Sir is setting up accolades. Check back shortly.</EmptyState>
       </div>
     );
@@ -40,8 +40,8 @@ export default async function AccoladesPage({ searchParams }: { searchParams: Pr
   return (
     <div className="space-y-8">
       <PageHeader
-        eyebrow="Accolades"
-        title={selected ? (isMe ? "My accolades" : `${selected.name}'s accolades`) : "Accolades"}
+        eyebrow="Achievements"
+        title={selected ? (isMe ? "My achievements" : `${selected.name}'s accolades`) : "Accolades"}
         description={
           selected
             ? `Rank ${selected.rank} on the leaderboard · ${cards.filter((c) => c.held).length} held · ${cards.filter((c) => c.everEarned).length} of ${cards.length} ever earned. Tap any accolade for details.`
@@ -55,7 +55,7 @@ export default async function AccoladesPage({ searchParams }: { searchParams: Pr
             key={s.id}
             href={`/accolades?student=${s.id}`}
             className={`rounded-full px-3 py-1.5 text-sm font-medium ring-1 transition ${
-              s.id === selectedId ? "bg-ink-900 text-white ring-ink-900" : "bg-white text-ink-700 ring-ink-200 hover:ring-ink-400"
+              s.id === selectedId ? "bg-gold-500 text-[#14120a] ring-gold-500" : "bg-white text-ink-700 ring-ink-200 hover:ring-ink-400"
             }`}
           >
             #{s.rank} {s.id === user.id ? "You" : s.name}

@@ -176,17 +176,17 @@
 }
 @keyframes hsc-lb-sheen { 0%, 55% { background-position: 100% 0; } 100% { background-position: -150% 0; } }
 .hsc-lb-name::selection { -webkit-text-fill-color: #111; background: #fde68a; }
-.hsc-lb-bronze { --c1: #6b3f1c; --c2: #8b5a2b; font-weight: 550; }
-.hsc-lb-silver { --c1: #3f4651; --c2: #5f6774; font-weight: 550; }
-.hsc-lb-gold { --c1: #7a5410; --c2: #946a14; font-weight: 650; }
-.hsc-lb-diamond { --c1: #1d4f86; --c2: #3a5fb0; font-weight: 650; }
-.hsc-lb-mythic { --c1: #5b3a8c; --c2: #6e3f7c; --c3: #2e5f8a; font-weight: 650; letter-spacing: .01em; }
-.hsc-lb-obsidian { --c1: #16161b; --c2: #3a3d46; --c3: #9f1428; font-weight: 700; letter-spacing: .015em; }
-.hsc-lb-celestial { --c1: #1e2f5c; --c2: #24578a; --c3: #1f6f7a; font-weight: 700; letter-spacing: .015em; }
-.hsc-lb-ethereal { --c1: #67507f; --c2: #4f6c75; --c3: #7a5470; font-weight: 700; letter-spacing: .02em; }
-.hsc-lb-divine { --c1: #5a5136; --c2: #7a6634; --c3: #4f5a70; font-weight: 700; letter-spacing: .02em; }
-.hsc-lb-transcendent { --c1: #33378a; --c2: #7a3a78; --c3: #1f6f68; font-weight: 700; letter-spacing: .025em; }
-.hsc-lb-apex { --c1: #1a1a1f; --c2: #7a5a14; --c3: #4a505c; font-weight: 750; letter-spacing: .03em; }
+.hsc-lb-bronze { --c1: #d9a577; --c2: #c08a5a; font-weight: 550; }
+.hsc-lb-silver { --c1: #d3dae3; --c2: #a4aebb; font-weight: 550; }
+.hsc-lb-gold { --c1: #f0d48a; --c2: #cfa956; font-weight: 650; }
+.hsc-lb-diamond { --c1: #a9d8f7; --c2: #7fb0ee; font-weight: 650; }
+.hsc-lb-mythic { --c1: #cdb5f0; --c2: #b99ddb; --c3: #9cc4ec; font-weight: 650; letter-spacing: .01em; }
+.hsc-lb-obsidian { --c1: #dcdee4; --c2: #a4a9b4; --c3: #ee8590; font-weight: 700; letter-spacing: .015em; }
+.hsc-lb-celestial { --c1: #a8c6f5; --c2: #7fb7e6; --c3: #86d3cf; font-weight: 700; letter-spacing: .015em; }
+.hsc-lb-ethereal { --c1: #e3d3f0; --c2: #bfd9da; --c3: #edc9de; font-weight: 700; letter-spacing: .02em; }
+.hsc-lb-divine { --c1: #f0e6c8; --c2: #d9c48a; --c3: #c9d3e6; font-weight: 700; letter-spacing: .02em; }
+.hsc-lb-transcendent { --c1: #b5b9f5; --c2: #e0a9d8; --c3: #92dccf; font-weight: 700; letter-spacing: .025em; }
+.hsc-lb-apex { --c1: #f3f0e6; --c2: #e2bf6c; --c3: #b9bfca; font-weight: 750; letter-spacing: .03em; }
 .hsc-lb-obsidian, .hsc-lb-apex { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .hsc-lb-obsidian { text-decoration-color: rgba(159, 20, 40, .45); }
 .hsc-lb-apex { text-decoration-color: rgba(201, 154, 58, .65); }

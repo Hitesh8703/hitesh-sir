@@ -50,7 +50,7 @@ export default function HomePage() {
       <main className="flex-1">
         {/* Hero */}
         <section className="relative overflow-hidden">
-          <div className="pointer-events-none absolute inset-x-0 -top-24 mx-auto h-[420px] max-w-4xl rounded-full bg-gold-300/25 blur-3xl" />
+          <div className="pointer-events-none absolute inset-x-0 -top-24 mx-auto h-[420px] max-w-4xl rounded-full bg-gold-300/10 blur-3xl" />
           <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 pt-14 pb-20 sm:px-6 sm:pt-20 lg:grid-cols-[1.1fr_1fr] lg:pt-24">
             <div>
               <p className="eyebrow">Private academic portal</p>
@@ -68,7 +68,7 @@ export default function HomePage() {
                     <path d="M5 12h14M13 6l6 6-6 6" />
                   </svg>
                 </Link>
-                <Link href="/apply" className="btn btn-gold btn-lg">
+                <Link href="/apply" className="btn btn-outline btn-lg">
                   Apply for access
                 </Link>
               </div>
@@ -124,7 +124,7 @@ export default function HomePage() {
           <div className="mx-auto grid max-w-6xl gap-8 px-4 py-16 sm:px-6 md:grid-cols-3">
             {features.map((f) => (
               <div key={f.title}>
-                <span className="grid size-11 place-items-center rounded-xl bg-ink-900 text-gold-400">
+                <span className="grid size-11 place-items-center rounded-xl bg-ink-100 text-gold-400">
                   <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     {f.icon}
                   </svg>
@@ -152,13 +152,13 @@ export default function HomePage() {
             ))}
           </ol>
 
-          <div className="mt-14 flex flex-col items-start justify-between gap-6 rounded-3xl bg-ink-900 p-8 text-white sm:flex-row sm:items-center sm:p-10">
+          <div className="mt-14 flex flex-col items-start justify-between gap-6 rounded-3xl border border-ink-200 bg-ink-100 p-8 text-ink-900 sm:flex-row sm:items-center sm:p-10">
             <div>
               <p className="font-display text-2xl font-semibold">Ready to begin?</p>
-              <p className="mt-1 text-ink-300">Applications are reviewed personally by Hitesh Sir.</p>
+              <p className="mt-1 text-ink-600">Applications are reviewed personally by Hitesh Sir.</p>
             </div>
             <div className="flex w-full gap-3 sm:w-auto">
-              <Link href="/login" className="btn flex-1 border border-white/20 text-white hover:bg-white/10 sm:flex-none">
+              <Link href="/login" className="btn flex-1 border border-ink-300 text-ink-900 hover:bg-ink-200 sm:flex-none">
                 Login
               </Link>
               <Link href="/apply" className="btn btn-gold flex-1 sm:flex-none">

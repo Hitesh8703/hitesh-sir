@@ -15,28 +15,28 @@ export function AuthShell({
 }) {
   return (
     <div className="grid min-h-dvh lg:grid-cols-[1.05fr_1fr]">
-      <aside className="relative hidden overflow-hidden bg-ink-900 p-12 text-white lg:flex lg:flex-col">
+      <aside className="relative hidden overflow-hidden bg-paper-dark p-12 text-ink-900 lg:flex lg:flex-col">
         <div className="pointer-events-none absolute -top-40 -right-40 size-[520px] rounded-full bg-gold-500/10 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-48 -left-24 size-[420px] rounded-full bg-ink-600/40 blur-3xl" />
-        <Logo tone="light" />
+        <Logo />
         <div className="relative mt-auto max-w-md">
           <p className="eyebrow text-gold-300">Private academic portal</p>
           <blockquote className="mt-5 font-display text-3xl leading-snug">
             “Hehehe Skill Issue”
           </blockquote>
-          <p className="mt-4 text-ink-300">— Hitesh Sir</p>
+          <p className="mt-4 text-ink-600">— Hitesh Sir</p>
         </div>
-        <div className="relative mt-12 grid grid-cols-3 gap-4 border-t border-white/10 pt-8 text-sm text-ink-300">
+        <div className="relative mt-12 grid grid-cols-3 gap-4 border-t border-ink-200 pt-8 text-sm text-ink-600">
           <div>
-            <p className="font-display text-2xl text-white">Curated</p>
+            <p className="font-display text-2xl text-ink-900">Curated</p>
             <p>question papers</p>
           </div>
           <div>
-            <p className="font-display text-2xl text-white">Tracked</p>
+            <p className="font-display text-2xl text-ink-900">Tracked</p>
             <p>personal progress</p>
           </div>
           <div>
-            <p className="font-display text-2xl text-white">Private</p>
+            <p className="font-display text-2xl text-ink-900">Private</p>
             <p>approved students only</p>
           </div>
         </div>

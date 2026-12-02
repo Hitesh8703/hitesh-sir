@@ -81,7 +81,7 @@ export function AccoladeToasts({ unseen }: { unseen: number }) {
 
   if (toasts.length === 0) return null;
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex flex-col items-center gap-2 px-4 sm:right-4 sm:left-auto sm:items-end" aria-live="polite">
+    <div className="pointer-events-none fixed inset-x-0 bottom-24 z-50 lg:bottom-4 flex flex-col items-center gap-2 px-4 sm:right-4 sm:left-auto sm:items-end" aria-live="polite">
       {toasts.slice(0, 3).map((t) => (
         <div
           key={t.key}
@@ -90,8 +90,8 @@ export function AccoladeToasts({ unseen }: { unseen: number }) {
             t.tone === "loss"
               ? "bg-white ring-ink-200"
               : t.tone === "secret"
-                ? "bg-gradient-to-br from-[#2e1065] via-[#140a2e] to-[#083344] text-white ring-2 ring-fuchsia-400/70 shadow-fuchsia-500/30"
-                : "bg-ink-900 text-white ring-gold-500/40"
+                ? "bg-gradient-to-br from-[#2e1065] via-[#140a2e] to-[#083344] text-[#fff] ring-2 ring-fuchsia-400/70 shadow-fuchsia-500/30"
+                : "bg-ink-100 text-ink-900 ring-gold-500/50"
           }`}
         >
           {t.artwork && (
@@ -100,9 +100,9 @@ export function AccoladeToasts({ unseen }: { unseen: number }) {
           )}
           <div className="min-w-0 flex-1">
             <p className={`text-sm font-semibold ${t.tone === "loss" ? "text-ink-900" : "text-gold-300"}`}>{t.title}</p>
-            <p className={`mt-0.5 text-xs ${t.tone === "loss" ? "text-ink-600" : "text-ink-200"}`}>{t.body}</p>
+            <p className={`mt-0.5 text-xs ${t.tone === "loss" ? "text-ink-600" : "text-ink-700"}`}>{t.body}</p>
             {t.tone !== "loss" && (
-              <Link href="/accolades" className="mt-1 inline-block text-xs font-semibold text-white underline underline-offset-2">
+              <Link href="/accolades" className="mt-1 inline-block text-xs font-semibold text-ink-900 underline underline-offset-2">
                 View my accolades
               </Link>
             )}
@@ -110,7 +110,7 @@ export function AccoladeToasts({ unseen }: { unseen: number }) {
           <button
             type="button"
             onClick={() => setToasts((all) => all.filter((x) => x.key !== t.key))}
-            className={`shrink-0 text-lg leading-none ${t.tone === "loss" ? "text-ink-400" : "text-ink-300"}`}
+            className={`shrink-0 text-lg leading-none ${t.tone === "loss" ? "text-ink-500" : "text-ink-600"}`}
             aria-label="Dismiss"
           >
             ×

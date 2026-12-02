@@ -107,9 +107,9 @@ export function Leaderboard({ boards, ...shared }: { boards: Leaderboards } & Sh
 
   const historicalPanel = historical ? (
     <>
-      <div className="rounded-xl bg-ink-900 px-4 py-3 text-white">
+      <div className="rounded-xl border border-gold-600/40 bg-ink-100 px-4 py-3 text-ink-900">
         <h3 className="font-display text-xl font-semibold text-gold-300">Historical Leaderboard</h3>
-        <p className="text-sm text-white/80">All semesters combined, never reset. {rule}</p>
+        <p className="text-sm text-ink-600">All semesters combined, never reset. {rule}</p>
       </div>
       <RankList rows={historical.rows} shared={shared} />
     </>

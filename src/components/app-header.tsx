@@ -23,12 +23,12 @@ export function AppHeader({
       .toUpperCase() || "?";
 
   return (
-    <header className="sticky top-0 z-20 border-b border-ink-200/70 bg-white/90 backdrop-blur">
+    <header className="sticky top-0 z-20 border-b border-ink-200/70 bg-paper/90 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
         <div className="flex items-center gap-3">
           <Logo href={home} />
           {badge && (
-            <span className="hidden rounded-full bg-ink-900 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-gold-300 uppercase sm:inline">
+            <span className="hidden rounded-full bg-ink-100 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-gold-300 uppercase sm:inline">
               {badge}
             </span>
           )}

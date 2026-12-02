@@ -16,11 +16,11 @@ export function StatCard({
     <div
       className={
         accent
-          ? "rounded-2xl bg-ink-900 p-5 text-white shadow-lg shadow-ink-900/10"
+          ? "card border-gold-600/50! p-5"
           : "card p-5"
       }
     >
-      <p className={`text-sm ${accent ? "text-ink-300" : "text-ink-500"}`}>{label}</p>
+      <p className={`text-sm ${"text-ink-500"}`}>{label}</p>
       <p className="mt-2 font-display text-3xl font-semibold tracking-tight">{value}</p>
       {hint && <p className={`mt-1 text-xs ${accent ? "text-gold-300" : "text-ink-500"}`}>{hint}</p>}
     </div>
@@ -50,7 +50,7 @@ export function ProgressBadge({ status }: { status: ProgressStatus | null }) {
 }
 
 export function ProgressBar({ value, tone = "gold" }: { value: number; tone?: "gold" | "green" | "ink" }) {
-  const color = { gold: "bg-gold-500", green: "bg-emerald-600", ink: "bg-ink-800" }[tone];
+  const color = { gold: "bg-gold-500", green: "bg-emerald-600", ink: "bg-ink-500" }[tone];
   const clamped = Math.max(0, Math.min(100, value));
   return (
     <div className="h-2 w-full overflow-hidden rounded-full bg-ink-100" role="progressbar" aria-valuenow={clamped} aria-valuemin={0} aria-valuemax={100}>

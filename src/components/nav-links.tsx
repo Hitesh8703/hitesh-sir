@@ -24,7 +24,7 @@ export function NavLinks({ links }: { links: { href: string; label: string; coun
           >
             {link.label}
             {!!link.count && (
-              <span className="rounded-full bg-gold-500 px-1.5 py-0.5 text-[11px] leading-none font-bold text-ink-950">
+              <span className="rounded-full bg-gold-500 px-1.5 py-0.5 text-[11px] leading-none font-bold text-[#14120a]">
                 {link.count}
               </span>
             )}

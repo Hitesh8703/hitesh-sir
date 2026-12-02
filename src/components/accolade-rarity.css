@@ -23,7 +23,7 @@
   padding: var(--p);
   border-radius: 9999px;
   isolation: isolate;
-  background: #e7eaee;
+  background: #3a475c;
 }
 .acc-medal > img {
   display: block;
@@ -219,7 +219,7 @@
   letter-spacing: 0.02em;
   text-transform: uppercase;
 }
-.acc-type-permanent { background: #0f1b2d; color: #fff; }
+.acc-type-permanent { background: #f3eee2; color: #0f1b2d; }
 .acc-type-dynamic { background: #e6f2ef; color: #14524a; box-shadow: inset 0 0 0 1px #a6d2c8; }
 .acc-type-just_for_fun { background: #fdecef; color: #8a1f35; box-shadow: inset 0 0 0 1px #f2b6c2; }
 .acc-tag {
@@ -230,9 +230,9 @@
   font-size: 0.7rem;
   font-weight: 600;
   line-height: 1;
-  color: #3b4f6e;
+  color: #cfd6e0;
   background: transparent;
-  box-shadow: inset 0 0 0 1px #c3cbd8;
+  box-shadow: inset 0 0 0 1px #4b5b74;
 }
 .acc-on-dark .acc-type-permanent { background: #fff; color: #0f1b2d; }
 .acc-on-dark .acc-tag { color: #dfe5ee; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35); }

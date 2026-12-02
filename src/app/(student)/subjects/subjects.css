@@ -1,11 +1,9 @@
-/* Premium academic theme, stage one: subjects. Prefix: hs- */
+/* Subjects and carousels. Prefix: hs- */
 .hs-stage {
   --night: #0a1220; --deep: #0f1928; --slate: #172436; --line: rgba(214, 192, 140, .2); --hair: rgba(233, 226, 208, .1);
   --ivory: #f3eee2; --soft: #b9c2cf; --gold: #d4b56e; --teal: #4fb3a6;
   position: relative; isolation: isolate; color: var(--ivory);
-  margin-block: -2rem; padding-block: 1.75rem 3rem; min-height: calc(100dvh - 6.5rem);
 }
-@media (min-width: 640px) { .hs-stage { margin-block: -2.5rem; padding-block: 2.5rem 4rem; } }
 .hs-stage :focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 .hs-title { font-family: var(--font-display); font-size: clamp(1.8rem, 6vw, 2.6rem); font-weight: 600; line-height: 1.1; letter-spacing: -.01em; overflow-wrap: anywhere; }
 .hs-sub { margin-top: .4rem; color: var(--soft); max-width: 44rem; }
@@ -100,4 +98,3 @@
 .hs-b:hover { filter: brightness(1.08); } .hs-b:disabled { opacity: .6; } .hs-sheet :focus-visible { outline: 2px solid #d4b56e; outline-offset: 2px; }
 
 @media (prefers-reduced-motion: reduce) { .hs-car-item, .hs-car-rail span, .hs-sheet[open] { transition: none; animation: none; } }
-body:has(.hs-stage) { background: radial-gradient(90% 620px at 50% 60px, #1a2a40 0, transparent 70%) #0b1320; }

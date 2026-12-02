@@ -1,26 +1,38 @@
 @import "tailwindcss";
 
+/*
+ * One dark theme for the whole portal. The neutral scale runs from text to surface:
+ * ink-950/900 are the brightest ivory text, ink-100 the softest raised slate, "white" the
+ * card surface and "paper" the midnight page. Status colours are re-tuned for dark surfaces.
+ */
 @theme {
-  --color-ink-950: #08111e;
-  --color-ink-900: #0f1b2d;
-  --color-ink-800: #18263d;
-  --color-ink-700: #263852;
-  --color-ink-600: #3b4f6e;
-  --color-ink-500: #5a6b86;
-  --color-ink-400: #8592a8;
-  --color-ink-300: #b4bdcc;
-  --color-ink-200: #d9dee6;
-  --color-ink-100: #eceff4;
+  --color-white: #162234;
+  --color-ink-950: #fbf8f0;
+  --color-ink-900: #f3eee2;
+  --color-ink-800: #e2e1dc;
+  --color-ink-700: #cbd1da;
+  --color-ink-600: #b4bdca;
+  --color-ink-500: #9aa5b5;
+  --color-ink-400: #8592a5;
+  --color-ink-300: #465670;
+  --color-ink-200: #2c3b53;
+  --color-ink-100: #1f2d43;
 
-  --color-gold-200: #f1e3bb;
-  --color-gold-300: #e7cf8f;
-  --color-gold-400: #d9b865;
-  --color-gold-500: #c8a24a;
-  --color-gold-600: #a8842f;
-  --color-gold-700: #7f6322;
+  --color-gold-100: #4d4126;
+  --color-gold-200: #8a7440;
+  --color-gold-300: #e2c98d;
+  --color-gold-400: #d9bd78;
+  --color-gold-500: #cda957;
+  --color-gold-600: #d6b871;
+  --color-gold-700: #e6cf96;
 
-  --color-paper: #faf8f3;
-  --color-paper-dark: #f2eee4;
+  --color-paper: #0b1320;
+  --color-paper-dark: #0f1928;
+
+  --color-red-50: #35191f; --color-red-100: #4d2329; --color-red-200: #6e363d; --color-red-700: #f3a0a0; --color-red-800: #f7b8b6;
+  --color-amber-50: #30260f; --color-amber-200: #61501f; --color-amber-500: #d9a441; --color-amber-700: #e8c272; --color-amber-800: #eccd88; --color-amber-900: #f2dcaa;
+  --color-emerald-50: #11302d; --color-emerald-200: #265a53; --color-emerald-500: #4fb3a6; --color-emerald-600: #45a497; --color-emerald-700: #78d1c4; --color-emerald-800: #8edccf;
+  --color-sky-50: #14293c; --color-sky-200: #2b5070; --color-sky-800: #a5d0ef;
 }
 
 @theme inline {
@@ -29,11 +41,12 @@
 }
 
 html {
+  color-scheme: dark;
   -webkit-tap-highlight-color: transparent;
 }
 
 body {
-  background: var(--color-paper);
+  background: #0b1320 radial-gradient(90% 620px at 50% 0, #1a2a40 0, transparent 70%) no-repeat;
   color: var(--color-ink-900);
 }
 
@@ -50,34 +63,37 @@ body {
     @apply rounded-lg px-3 py-1.5 text-xs;
   }
   .btn-primary {
-    @apply bg-ink-900 text-white shadow-sm hover:bg-ink-800;
+    @apply text-[#14120a] shadow-sm hover:brightness-110;
+    background: linear-gradient(180deg, #e2c888, #c6a250);
   }
   .btn-gold {
-    @apply bg-gold-500 text-ink-950 shadow-sm hover:bg-gold-400;
+    @apply text-[#14120a] shadow-sm hover:brightness-110;
+    background: linear-gradient(180deg, #e2c888, #c6a250);
   }
   .btn-outline {
-    @apply border border-ink-200 bg-white text-ink-900 hover:border-ink-300 hover:bg-ink-100;
+    @apply border border-ink-300 bg-ink-100 text-ink-900 hover:border-gold-600 hover:bg-ink-100;
   }
   .btn-ghost {
     @apply text-ink-700 hover:bg-ink-100;
   }
   .btn-danger {
-    @apply border border-red-200 bg-white text-red-700 hover:bg-red-50;
+    @apply border border-red-200 bg-red-50 text-red-700 hover:bg-red-100;
   }
   .btn-success {
-    @apply bg-emerald-700 text-white hover:bg-emerald-800;
+    @apply bg-[#2f857a] text-[#fff] hover:bg-[#38978b];
   }
 
   .label {
     @apply mb-1.5 block text-sm font-medium text-ink-800;
   }
   .input {
-    @apply block w-full rounded-xl border border-ink-200 bg-white px-4 py-2.5 text-[15px] text-ink-900 shadow-sm
-      placeholder:text-ink-400 focus:border-gold-500 focus:ring-4 focus:ring-gold-200 focus:outline-none;
+    @apply block w-full rounded-xl border border-ink-300 bg-paper-dark px-4 py-2.5 text-[15px] text-ink-900 shadow-sm
+      placeholder:text-ink-400 focus:border-gold-500 focus:ring-4 focus:ring-gold-200/50 focus:outline-none;
   }
 
   .card {
-    @apply rounded-2xl border border-ink-200/70 bg-white shadow-[0_1px_2px_rgba(15,27,45,0.04),0_8px_24px_-12px_rgba(15,27,45,0.12)];
+    @apply rounded-2xl border border-ink-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_18px_36px_-24px_rgba(0,0,0,0.9)];
+    background: linear-gradient(168deg, #1b2940, #141f31 60%);
   }
 
   .eyebrow {

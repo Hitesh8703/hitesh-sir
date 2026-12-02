@@ -73,16 +73,16 @@ export function AccoladeDialog({
         if (e.target === ref.current) onClose(); // click on the backdrop
       }}
       aria-labelledby="accolade-title"
-      className="m-auto w-[min(92vw,30rem)] rounded-3xl border-0 bg-white p-0 text-ink-900 shadow-2xl backdrop:bg-ink-950/60 backdrop:backdrop-blur-sm"
+      className="m-auto w-[min(92vw,30rem)] rounded-3xl border-0 bg-white p-0 text-ink-900 shadow-2xl backdrop:bg-black/75 backdrop:backdrop-blur-sm"
     >
       {card && (
         <div className="max-h-[85dvh] overflow-y-auto">
-          <div className="relative flex flex-col items-center bg-gradient-to-b from-ink-900 to-ink-800 px-6 pt-8 pb-6 text-center text-white">
+          <div className="relative flex flex-col items-center bg-gradient-to-b from-[#22334c] to-[#162234] px-6 pt-8 pb-6 text-center text-ink-900">
             <button
               type="button"
               onClick={onClose}
               autoFocus
-              className="absolute top-3 right-3 grid size-9 place-items-center rounded-full bg-white/10 text-lg hover:bg-white/20"
+              className="absolute top-3 right-3 grid size-9 place-items-center rounded-full bg-ink-200 text-lg hover:bg-ink-300"
               aria-label="Close"
             >
               ×
@@ -97,11 +97,11 @@ export function AccoladeDialog({
             <div className="mt-3">
               <RarityPill rarity={card.rarity} />
             </div>
-            <p className="mt-1.5 text-xs text-white/70">{ownershipText(card)}</p>
+            <p className="mt-1.5 text-xs text-ink-600">{ownershipText(card)}</p>
             <div className="mt-3">
               <TypeAndTags primaryType={card.primaryType} tags={card.tags} onDark />
             </div>
-            {card.manualOnly && <p className="mt-2 text-xs text-white/70">Awarded personally by Hitesh Sir.</p>}
+            {card.manualOnly && <p className="mt-2 text-xs text-ink-600">Awarded personally by Hitesh Sir.</p>}
           </div>
 
           <div className="space-y-5 p-6 text-sm">
@@ -130,7 +130,7 @@ export function AccoladeDialog({
                       {" · "}
                       {timeLeft(card.deadline)}
                     </p>
-                    <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-white">
+                    <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-ink-300">
                       <div className="h-full rounded-full bg-gold-500" style={{ width: `${card.progress.total ? (card.progress.done / card.progress.total) * 100 : 0}%` }} />
                     </div>
                   </>

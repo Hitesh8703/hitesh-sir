@@ -8,7 +8,7 @@ export function LeaderboardTabs({ tabs }: { tabs: { id: string; label: string; l
   const active = tabs.some((t) => t.id === open) ? open : tabs[0].id;
   return (
     <>
-      <div role="tablist" aria-label="Leaderboards" className="mb-5 flex gap-1 rounded-xl bg-ink-100 p-1">
+      <div role="tablist" aria-label="Leaderboards" className="mb-5 flex gap-1 rounded-xl border border-ink-200 bg-paper-dark p-1">
         {tabs.map((t) => (
           <button
             key={t.id}
@@ -19,7 +19,7 @@ export function LeaderboardTabs({ tabs }: { tabs: { id: string; label: string; l
             aria-controls={`lb-panel-${t.id}`}
             onClick={() => setOpen(t.id)}
             className={`min-h-11 flex-1 rounded-lg px-2 py-2 text-sm font-semibold transition ${
-              active === t.id ? "bg-white text-ink-900 shadow-sm" : "text-ink-600 hover:text-ink-900"
+              active === t.id ? "bg-ink-200 text-gold-700 shadow-sm" : "text-ink-600 hover:text-ink-900"
             }`}
           >
             {t.label}

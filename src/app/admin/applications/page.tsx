@@ -48,7 +48,7 @@ export default async function ApplicationsPage({
             key={t.key}
             href={`/admin/applications?status=${t.key}`}
             className={`rounded-lg px-4 py-1.5 text-sm font-medium ${
-              status === t.key ? "bg-ink-900 text-white" : "text-ink-600 hover:text-ink-900"
+              status === t.key ? "bg-gold-500 text-[#14120a]" : "text-ink-600 hover:text-ink-900"
             }`}
           >
             {t.label}

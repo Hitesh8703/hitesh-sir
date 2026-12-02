@@ -110,7 +110,7 @@ export function PaperUploader({ subjectId }: { subjectId: string }) {
           ref={fileRef}
           type="file"
           accept="application/pdf,.pdf"
-          className="block w-full text-sm text-ink-600 file:mr-3 file:rounded-lg file:border-0 file:bg-ink-900 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-ink-800"
+          className="block w-full text-sm text-ink-600 file:mr-3 file:rounded-lg file:border-0 file:bg-ink-200 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-ink-900 hover:file:bg-ink-300"
         />
       </div>
       <FormAlert state={state} />

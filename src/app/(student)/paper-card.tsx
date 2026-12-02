@@ -44,10 +44,10 @@ export function PaperCard({
       </div>
 
       <div className="flex flex-wrap gap-2 sm:justify-end">
-        <PaperLink paperId={paper.id} opened={paper.status !== null} className="btn btn-primary btn-sm">
+        <PaperLink paperId={paper.id} opened={paper.status !== null} className="btn btn-primary btn-sm min-h-11 px-4 text-sm">
           Open
         </PaperLink>
-        <PaperLink paperId={paper.id} opened={paper.status !== null} download className="btn btn-outline btn-sm">
+        <PaperLink paperId={paper.id} opened={paper.status !== null} download className="btn btn-outline btn-sm min-h-11 px-4 text-sm">
           Download
         </PaperLink>
         {paper.status === null ? (
@@ -59,7 +59,7 @@ export function PaperCard({
               <>
                 <input type="hidden" name="status" value="in_progress" />
                 <SubmitButton
-                  className="btn btn-outline btn-sm"
+                  className="btn btn-outline btn-sm min-h-11 px-4 text-sm"
                   pendingText="Saving…"
                   confirmMessage={`Remove "${paper.title}" from your completed papers?`}
                 >
@@ -69,7 +69,7 @@ export function PaperCard({
             ) : (
               <>
                 <input type="hidden" name="status" value="completed" />
-                <SubmitButton className="btn btn-success btn-sm" pendingText="Saving…">
+                <SubmitButton className="btn btn-success btn-sm min-h-11 px-4 text-sm" pendingText="Saving…">
                   Mark as completed
                 </SubmitButton>
               </>
