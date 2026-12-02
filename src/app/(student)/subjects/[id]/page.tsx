@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import "../subjects.css";
 import { requireStudent } from "@/lib/auth";
-import { EmptyState, PageHeader, ProgressBar } from "@/components/ui";
 import { percent } from "@/lib/format";
 import { loadStudentData } from "../../data";
-import { PaperCard } from "../../paper-card";
+import { ResourceBrowser } from "../resource-browser";
 
 export const metadata: Metadata = { title: "Subject" };
 
@@ -17,35 +17,37 @@ export default async function SubjectPage({ params }: { params: Promise<{ id: st
   if (!subject) notFound();
 
   const classmates = Math.max(0, summary.students - 1);
+  const total = subject.papers.length;
+  const qp = subject.papers.filter((p) => p.kind === "question_paper").length;
   const done = subject.papers.filter((p) => p.status === "completed").length;
-  const rate = percent(done, subject.papers.length);
+  const rate = percent(done, total);
 
   return (
-    <div className="space-y-8">
-      <Link href="/dashboard" className="text-sm font-medium text-ink-600 hover:text-ink-900">
-        ← Dashboard
+    <div className="hs-stage">
+      <Link href="/subjects" className="hs-back">
+        <span aria-hidden="true">←</span> All subjects
       </Link>
-      <PageHeader eyebrow="Subject" title={subject.name} description={subject.description || undefined} />
+      <h1 className="hs-title">{subject.name}</h1>
+      {subject.description && <p className="hs-sub">{subject.description}</p>}
 
-      <div className="card p-5">
-        <div className="mb-2 flex justify-between text-sm">
-          <span className="font-medium">
-            {done} of {subject.papers.length} papers completed
-          </span>
-          <span className="text-ink-600">{rate}%</span>
+      <div className="hs-hero" style={{ marginTop: "1.1rem" }}>
+        <dl className="hs-counts">
+          <div><dt>Question papers</dt><dd>{qp}</dd></div>
+          <div><dt>Study materials</dt><dd>{total - qp}</dd></div>
+          <div><dt>Total resources</dt><dd>{total}</dd></div>
+        </dl>
+        <div>
+          <p className="hs-row">
+            <b>{done} completed</b>
+            <span>{total - done} remaining · {rate}%</span>
+          </p>
+          <div className="hs-bar" role="progressbar" aria-label="Completion" aria-valuenow={rate} aria-valuemin={0} aria-valuemax={100}>
+            <span style={{ width: `${rate}%` }} />
+          </div>
         </div>
-        <ProgressBar value={rate} tone="green" />
       </div>
 
-      {subject.papers.length === 0 ? (
-        <EmptyState title="No papers yet">Hitesh Sir will add papers to this subject soon.</EmptyState>
-      ) : (
-        <ul className="space-y-3">
-          {subject.papers.map((p) => (
-            <PaperCard key={p.id} paper={p} classmates={classmates} />
-          ))}
-        </ul>
-      )}
+      <ResourceBrowser papers={subject.papers} classmates={classmates} />
     </div>
   );
 }

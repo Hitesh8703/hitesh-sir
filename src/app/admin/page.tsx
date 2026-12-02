@@ -116,7 +116,7 @@ export default async function AdminOverviewPage() {
         cards={cardsBundle.cards}
       />
 
-      <section className="grid gap-6 lg:grid-cols-2">
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <RankedList title="Most viewed papers" rows={mostViewed.map((r) => ({ id: r.id, title: r.title, subject: r.subjects?.name ?? "", value: r.viewed }))} unit="viewed" max={studentCount} tone="gold" />
         <RankedList title="Most completed papers" rows={mostCompleted.map((r) => ({ id: r.id, title: r.title, subject: r.subjects?.name ?? "", value: r.completed }))} unit="completed" max={studentCount} tone="green" />
       </section>
@@ -161,7 +161,7 @@ function RankedList({
   tone: "gold" | "green";
 }) {
   return (
-    <div className="card p-6">
+    <div className="card min-w-0 p-6">
       <h2 className="font-display text-xl font-semibold">{title}</h2>
       {rows.length === 0 ? (
         <div className="mt-4">
