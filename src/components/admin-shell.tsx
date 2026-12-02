@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 import { AppShell, type Section } from "@/components/app-shell";
+import type { UserTheme } from "@/lib/theme";
 
 /** The admin area. The first four sections are the phone's bottom bar; the rest sit under More. */
-export function AdminShell({ name, pending, children }: { name: string; pending: number; children: ReactNode }) {
+export function AdminShell({ name, theme, pending, children }: { name: string; theme: UserTheme; pending: number; children: ReactNode }) {
   const sections: Section[] = [
     { href: "/admin", label: "Overview", exact: true, icon: "M4 5h7v6H4zM13 5h7v4h-7zM13 11h7v8h-7zM4 13h7v6H4z" },
     { href: "/admin/applications", label: "Applications", count: pending, icon: "M4 5h16v14H4zM4 6l8 7 8-7" },
@@ -14,7 +15,7 @@ export function AdminShell({ name, pending, children }: { name: string; pending:
     { href: "/accolades", label: "Student collections", icon: "M5 3.5h14v17H5zM12 12.2a2.4 2.4 0 1 0 0-4.8 2.4 2.4 0 0 0 0 4.8zM8 17c.6-2.2 2.1-3.3 4-3.3s3.4 1.1 4 3.3" },
   ];
   return (
-    <AppShell name={name} home="/admin" badge="Administrator" sections={sections}>
+    <AppShell name={name} theme={theme} home="/admin" badge="Administrator" sections={sections}>
       {children}
     </AppShell>
   );

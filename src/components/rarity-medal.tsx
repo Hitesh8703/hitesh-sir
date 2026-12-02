@@ -37,9 +37,9 @@ export function RarityPill({ rarity, className = "" }: { rarity: Rarity; classNa
 }
 
 /** Primary type chip followed by the classification tags (compact, quieter than rarity). */
-export function TypeAndTags({ primaryType, tags, onDark = false }: { primaryType: PrimaryType; tags: AccoladeTag[]; onDark?: boolean }) {
+export function TypeAndTags({ primaryType, tags }: { primaryType: PrimaryType; tags: AccoladeTag[] }) {
   return (
-    <span className={`inline-flex flex-wrap items-center justify-center gap-1.5 ${onDark ? "acc-on-dark" : ""}`}>
+    <span className="inline-flex flex-wrap items-center justify-center gap-1.5">
       <span className={`acc-type acc-type-${primaryType}`} title={PRIMARY_TYPE_STYLE[primaryType].hint}>
         {PRIMARY_TYPE_STYLE[primaryType].label}
       </span>

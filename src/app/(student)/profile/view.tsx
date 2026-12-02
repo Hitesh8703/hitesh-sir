@@ -4,6 +4,7 @@ import { CardShowcase } from "@/components/card-showcase";
 import { EvolutionGate } from "@/components/evolution-gate";
 import { CardPeek } from "@/components/card-peek";
 import { CardChip } from "@/components/card-chip";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { RarityMedal, RarityPill } from "@/components/rarity-medal";
 import { loadActivity, loadEvolutions } from "@/lib/activity";
 import { loadCards } from "@/lib/cards/server";
@@ -180,6 +181,14 @@ export async function ProfileView({ userId }: { userId: string }) {
                 );
               })}
             </ol>
+          </section>
+
+          <section>
+            <h2 className="mb-3 font-display text-xl font-semibold">Appearance</h2>
+            <div className="card flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+              <p className="min-w-0 flex-1 basis-48 text-ink-600">Your choice is kept with your account, on every device you use.</p>
+              <ThemeToggle label="shown" className="btn btn-outline min-h-12" />
+            </div>
           </section>
         </div>
       </div>

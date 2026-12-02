@@ -285,7 +285,7 @@ async function RecentActivity({ userId }: { userId: string }) {
                 <ol className="relative space-y-5 before:absolute before:top-2 before:bottom-2 before:left-[5px] before:w-px before:bg-ink-200">
                   {activity.map((a) => (
                     <li key={a.key} className="relative flex gap-4 pl-7">
-                      <span className={`absolute top-1.5 left-0 size-[11px] rounded-full ring-4 ring-[#17243a] ${DOT[a.kind]}`} />
+                      <span className={`absolute top-1.5 left-0 size-[11px] rounded-full ring-4 ring-(--surface-1) ${DOT[a.kind]}`} />
                       <div className="min-w-0 flex-1">
                         <p className="font-medium wrap-anywhere">{a.text}</p>
                         <p className="text-sm text-ink-600">

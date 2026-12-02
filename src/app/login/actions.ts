@@ -19,7 +19,7 @@ export async function signIn(_prev: ActionState, formData: FormData): Promise<Ac
 
   if (error || !data.user) {
     if (error?.code === "user_banned")
-      return { error: "Your account is currently suspended. Please contact Hitesh Sir." };
+      return { error: "Your account is currently suspended. Please contact Hitesh." };
     return { error: "Incorrect email or password." };
   }
 
@@ -31,7 +31,7 @@ export async function signIn(_prev: ActionState, formData: FormData): Promise<Ac
 
   if (!profile || profile.status !== "active") {
     await supabase.auth.signOut();
-    return { error: "Your account is not active. Please contact Hitesh Sir." };
+    return { error: "Your account is not active. Please contact Hitesh." };
   }
 
   redirect(homeFor(profile));

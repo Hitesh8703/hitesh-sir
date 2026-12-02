@@ -6,7 +6,7 @@ import type { StudentSubject } from "../data";
 
 /* Each subject gets an accent and a geometric engraving from its position, so any number of
    future subjects is covered without naming a single one in code. */
-const ACCENTS = ["#d4b56e", "#6fb7ad", "#9fb4cf", "#cf9a72", "#a9bd8f", "#c9b9a0"];
+const ACCENTS = [1, 2, 3, 4, 5, 6].map((n) => `var(--accent-${n})`);
 
 function Engraving({ i }: { i: number }) {
   const common = { fill: "none", stroke: "currentColor", strokeWidth: 1 } as const;
@@ -19,7 +19,7 @@ function Engraving({ i }: { i: number }) {
       {i % 6 === 3 && n(8).map((j) => <path key={j} d={`M300,${95 - (14 + j * 18)} l${14 + j * 18},${14 + j * 18} l-${14 + j * 18},${14 + j * 18} l-${14 + j * 18},-${14 + j * 18} Z`} {...common} opacity={0.8 - j * 0.08} />)}
       {i % 6 === 4 && n(24).map((j) => <path key={j} d={`M300,100 L${(300 + 260 * Math.cos((j * Math.PI) / 12)).toFixed(1)},${(100 + 260 * Math.sin((j * Math.PI) / 12)).toFixed(1)}`} {...common} opacity={j % 2 ? 0.25 : 0.6} />)}
       {i % 6 === 5 && n(40).map((j) => <path key={j} d={`M${170 + (j % 8) * 30 + (Math.floor(j / 8) % 2) * 15},${10 + Math.floor(j / 8) * 40} l14,8 v16 l-14,8 l-14,-8 v-16 Z`} {...common} opacity={0.2 + ((j * 7) % 5) * 0.13} />)}
-      {i % 6 === 4 && <circle cx="300" cy="100" r="34" fill="#16233a" stroke="currentColor" strokeWidth="1.5" />}
+      {i % 6 === 4 && <circle cx="300" cy="100" r="34" fill="var(--surface-1)" stroke="currentColor" strokeWidth="1.5" />}
     </svg>
   );
 }

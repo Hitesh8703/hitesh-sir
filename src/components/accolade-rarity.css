@@ -17,7 +17,7 @@
   padding: var(--p);
   border-radius: 9999px;
   isolation: isolate;
-  background: #3a475c;
+  background: var(--color-ink-300);
 }
 .acc-medal > img {
   display: block;
@@ -234,7 +234,7 @@
   letter-spacing: 0.02em;
   text-transform: uppercase;
 }
-.acc-type-permanent { background: #f3eee2; color: #0f1b2d; }
+.acc-type-permanent { background: var(--color-ink-900); color: var(--color-paper); }
 .acc-type-dynamic { background: #e6f2ef; color: #14524a; box-shadow: inset 0 0 0 1px #a6d2c8; }
 .acc-type-just_for_fun { background: #fdecef; color: #8a1f35; box-shadow: inset 0 0 0 1px #f2b6c2; }
 .acc-tag {
@@ -245,12 +245,10 @@
   font-size: 0.7rem;
   font-weight: 600;
   line-height: 1;
-  color: #cfd6e0;
+  color: var(--color-ink-700);
   background: transparent;
-  box-shadow: inset 0 0 0 1px #4b5b74;
+  box-shadow: inset 0 0 0 1px var(--color-ink-300);
 }
-.acc-on-dark .acc-type-permanent { background: #fff; color: #0f1b2d; }
-.acc-on-dark .acc-tag { color: #dfe5ee; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35); }
 .acc-pill.acc-pill-sm {
   gap: 0.3em;
   padding: 0.2rem 0.45rem;

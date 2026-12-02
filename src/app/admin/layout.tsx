@@ -5,7 +5,7 @@ import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  const { profile } = await requireAdmin();
+  const { profile, theme } = await requireAdmin();
   const supabase = await createClient();
   const { count: pending } = await supabase
     .from("applications")
@@ -13,7 +13,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     .eq("status", "pending");
 
   return (
-    <AdminShell name={profile.full_name || "Hitesh"} pending={pending ?? 0}>
+    <AdminShell theme={theme} name={profile.full_name || "Hitesh"} pending={pending ?? 0}>
       <CredentialsProvider>{children}</CredentialsProvider>
       <CardLive />
     </AdminShell>

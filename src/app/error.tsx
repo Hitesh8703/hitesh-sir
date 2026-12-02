@@ -10,7 +10,7 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
       <p className="max-w-md text-ink-600">
         {notConnected
           ? error.message
-          : "An unexpected error occurred. Please try again. If it keeps happening, contact Hitesh Sir."}
+          : "An unexpected error occurred. Please try again. If it keeps happening, contact Hitesh."}
       </p>
       <div className="flex gap-3">
         <button onClick={reset} className="btn btn-primary">

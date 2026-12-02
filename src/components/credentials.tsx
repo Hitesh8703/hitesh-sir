@@ -44,7 +44,7 @@ function CredentialsCard({ credentials, onHide }: { credentials: Credentials; on
   const [copied, setCopied] = useState(false);
 
   const message = [
-    `Hi ${credentials.name}, you're approved for Hitesh Sir's portal!`,
+    `Hi ${credentials.name}, you're approved for Hitesh Portal!`,
     ``,
     `Website: ${window.location.origin}/login`,
     `Email: ${credentials.email}`,

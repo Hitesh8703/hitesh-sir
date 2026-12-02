@@ -39,7 +39,7 @@ const Shelf = memo(function Shelf({ kind, papers, onOpen }: { kind: StudentPaper
         <p>{list.length ? `${done} of ${list.length} completed` : "None yet"}</p>
       </header>
       {list.length === 0 ? (
-        <p className="hs-empty">Hitesh Sir hasn&apos;t added any {title.toLowerCase()} to this subject yet.</p>
+        <p className="hs-empty">Hitesh hasn&apos;t added any {title.toLowerCase()} to this subject yet.</p>
       ) : (
         <Carousel label={title} variant="resource" start={Math.max(0, list.findIndex((p) => p.status !== "completed"))}>
           {list.map((p) => (
@@ -77,7 +77,7 @@ function ActionSheet({ paper, classmates, onClose }: { paper: StudentPaper | nul
       {paper && (
         <div className="hs-sheet-in hs-res-sheet" data-kind={paper.kind}>
           <button type="button" className="hs-x" aria-label="Close" onClick={onClose}>×</button>
-          <p className="hs-kind" style={{ color: paper.kind === "study_material" ? "#6fc2b6" : "#d4b56e" }}>{KIND[paper.kind]}</p>
+          <p className="hs-kind">{KIND[paper.kind]}</p>
           <h2 id="hs-sheet-title">{paper.title}</h2>
           <dl className="hs-facts">
             <div><dt>Your status</dt><dd><span className="hs-dot" data-s={paper.status ?? "new"}>{statusText(paper)}</span></dd></div>

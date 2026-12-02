@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { AppShell, type Section } from "@/components/app-shell";
+import type { UserTheme } from "@/lib/theme";
 
 const SECTIONS: Section[] = [
   { href: "/dashboard", label: "Dashboard", icon: "M4 5h7v6H4zM13 5h7v4h-7zM13 11h7v8h-7zM4 13h7v6H4z" },
@@ -10,9 +11,9 @@ const SECTIONS: Section[] = [
 ];
 
 /** The student area. */
-export function StudentShell({ name, children }: { name: string; children: ReactNode }) {
+export function StudentShell({ name, theme, children }: { name: string; theme: UserTheme; children: ReactNode }) {
   return (
-    <AppShell name={name} home="/dashboard" sections={SECTIONS}>
+    <AppShell name={name} theme={theme} home="/dashboard" sections={SECTIONS}>
       {children}
     </AppShell>
   );

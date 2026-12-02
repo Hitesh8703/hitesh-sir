@@ -22,7 +22,7 @@ export default async function AccoladesPage({ searchParams }: { searchParams: Pr
     return (
       <div className="space-y-8">
         <PageHeader title="Achievements are coming soon" />
-        <EmptyState title="Not switched on yet">Hitesh Sir is setting up accolades. Check back shortly.</EmptyState>
+        <EmptyState title="Not switched on yet">Hitesh is setting up accolades. Check back shortly.</EmptyState>
       </div>
     );
   }

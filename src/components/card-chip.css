@@ -31,6 +31,17 @@
 .hsc-lb-divine { --c1: #f0e6c8; --c2: #d9c48a; --c3: #c9d3e6; font-weight: 700; letter-spacing: .02em; }
 .hsc-lb-transcendent { --c1: #b5b9f5; --c2: #e0a9d8; --c3: #92dccf; font-weight: 700; letter-spacing: .025em; }
 .hsc-lb-apex { --c1: #f3f0e6; --c2: #e2bf6c; --c3: #b9bfca; font-weight: 750; letter-spacing: .03em; }
+[data-theme="light"] .hsc-lb-bronze { --c1: #6b3f1c; --c2: #8b5a2b; }
+[data-theme="light"] .hsc-lb-silver { --c1: #3f4651; --c2: #5f6774; }
+[data-theme="light"] .hsc-lb-gold { --c1: #7a5410; --c2: #8f6611; }
+[data-theme="light"] .hsc-lb-diamond { --c1: #1d4f86; --c2: #3a5fb0; }
+[data-theme="light"] .hsc-lb-mythic { --c1: #5b3a8c; --c2: #6e3f7c; --c3: #2e5f8a; }
+[data-theme="light"] .hsc-lb-obsidian { --c1: #16161b; --c2: #3a3d46; --c3: #9f1428; }
+[data-theme="light"] .hsc-lb-celestial { --c1: #1e2f5c; --c2: #24578a; --c3: #1f6f7a; }
+[data-theme="light"] .hsc-lb-ethereal { --c1: #67507f; --c2: #4f6c75; --c3: #7a5470; }
+[data-theme="light"] .hsc-lb-divine { --c1: #5a5136; --c2: #7a6634; --c3: #4f5a70; }
+[data-theme="light"] .hsc-lb-transcendent { --c1: #33378a; --c2: #7a3a78; --c3: #1f6f68; }
+[data-theme="light"] .hsc-lb-apex { --c1: #1a1a1f; --c2: #7a5a14; --c3: #4a505c; }
 .hsc-lb-obsidian, .hsc-lb-apex { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .hsc-lb-obsidian { text-decoration-color: rgba(159, 20, 40, .45); }
 .hsc-lb-apex { text-decoration-color: rgba(201, 154, 58, .65); }

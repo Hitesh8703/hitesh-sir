@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Fraunces, Inter, JetBrains_Mono, Oxanium } from "next/font/google";
 import "./globals.css";
+import { themeBoot } from "@/lib/theme";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -18,21 +19,23 @@ const cardMono = JetBrains_Mono({ variable: "--font-card-mono", subsets: ["latin
 
 export const metadata: Metadata = {
   title: {
-    default: "Hitesh Sir — Academic Portal",
-    template: "%s · Hitesh Sir",
+    default: "Hitesh Portal",
+    template: "%s · Hitesh Portal",
   },
   description:
-    "The private academic portal for Hitesh Sir's students: subjects, papers and progress in one place.",
+    "Hitesh Portal: subjects, papers and progress in one private place.",
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0b1320",
   viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${inter.variable} ${fraunces.variable} ${cardDisplay.variable} ${cardMono.variable} h-full antialiased`}>
+    <html lang="en" suppressHydrationWarning className={`${inter.variable} ${fraunces.variable} ${cardDisplay.variable} ${cardMono.variable} h-full antialiased`}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeBoot }} />
+      </head>
       <body className="flex min-h-full flex-col font-sans">{children}</body>
     </html>
   );

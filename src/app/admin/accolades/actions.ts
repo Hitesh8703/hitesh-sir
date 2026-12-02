@@ -102,7 +102,7 @@ export async function revokeHiddenGem(formData: FormData) {
   const studentId = String(formData.get("studentId") ?? "");
   const db = createAdminClient();
   const now = new Date().toISOString();
-  const reason = "Revoked by Hitesh Sir";
+  const reason = "Revoked by Hitesh";
   const { data } = await db
     .from("student_accolades")
     .update({ is_active: false, last_revoked_at: now, revoke_reason: reason, updated_at: now })

@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { Logo } from "@/components/logo";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 const features = [
   {
     title: "Curated papers",
-    body: "Every subject and question paper is chosen and uploaded by Hitesh Sir — open online or download as PDF.",
+    body: "Every subject and question paper is chosen and uploaded by Hitesh — open online or download as PDF.",
     icon: (
       <path d="M7 3h7l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Zm7 0v5h5M9 13h6M9 17h6" />
     ),
@@ -25,8 +26,8 @@ const features = [
 
 const steps = [
   { n: "01", title: "Apply", body: "Send your full name and email address." },
-  { n: "02", title: "Get approved", body: "Hitesh Sir personally reviews every application." },
-  { n: "03", title: "Get your login", body: "Hitesh Sir sends you a private, one-time password." },
+  { n: "02", title: "Get approved", body: "Hitesh personally reviews every application." },
+  { n: "03", title: "Get your login", body: "Hitesh sends you a private, one-time password." },
   { n: "04", title: "Start learning", body: "Set your own password and open your papers." },
 ];
 
@@ -36,7 +37,8 @@ export default function HomePage() {
       <header className="sticky top-0 z-20 border-b border-ink-200/60 bg-paper/95">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
           <Logo />
-          <nav className="flex items-center gap-2">
+          <nav className="flex items-center gap-1 sm:gap-2">
+            <ThemeToggle />
             <Link href="/login" className="btn btn-ghost btn-sm sm:px-4 sm:py-2 sm:text-sm">
               Login
             </Link>
@@ -55,7 +57,7 @@ export default function HomePage() {
             <div>
               <p className="eyebrow">Private academic portal</p>
               <h1 className="mt-4 font-display text-[2.6rem] leading-[1.08] font-semibold tracking-tight text-ink-950 sm:text-6xl">
-                Skill issues removed with <span className="italic text-gold-600">Hitesh Sir</span>
+                Skill issues removed with <span className="italic text-gold-600">Hitesh</span>
               </h1>
               <p className="mt-6 max-w-xl text-lg leading-relaxed text-ink-600">
                 Marks dont matter that much its fine only
@@ -124,7 +126,7 @@ export default function HomePage() {
           <div className="mx-auto grid max-w-6xl gap-8 px-4 py-16 sm:px-6 md:grid-cols-3">
             {features.map((f) => (
               <div key={f.title}>
-                <span className="grid size-11 place-items-center rounded-xl bg-ink-100 text-gold-400">
+                <span className="grid size-11 place-items-center rounded-xl bg-ink-100 text-gold-600">
                   <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     {f.icon}
                   </svg>
@@ -155,7 +157,7 @@ export default function HomePage() {
           <div className="mt-14 flex flex-col items-start justify-between gap-6 rounded-3xl border border-ink-200 bg-ink-100 p-8 text-ink-900 sm:flex-row sm:items-center sm:p-10">
             <div>
               <p className="font-display text-2xl font-semibold">Ready to begin?</p>
-              <p className="mt-1 text-ink-600">Applications are reviewed personally by Hitesh Sir.</p>
+              <p className="mt-1 text-ink-600">Applications are reviewed personally by Hitesh.</p>
             </div>
             <div className="flex w-full gap-3 sm:w-auto">
               <Link href="/login" className="btn flex-1 border border-ink-300 text-ink-900 hover:bg-ink-200 sm:flex-none">
@@ -171,7 +173,7 @@ export default function HomePage() {
 
       <footer className="border-t border-ink-200/60">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 py-6 text-sm text-ink-500 sm:flex-row sm:px-6">
-          <p>© {new Date().getFullYear()} Hitesh Sir. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} Hitesh. All rights reserved.</p>
           <p>Private portal for approved students.</p>
         </div>
       </footer>

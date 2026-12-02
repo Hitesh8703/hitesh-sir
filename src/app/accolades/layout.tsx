@@ -9,14 +9,14 @@ import { countUnseenAccoladeEvents } from "@/lib/accolades/notify";
 
 /** Accolade collections are visible to every approved account (students and Hitesh). */
 export default async function AccoladesLayout({ children }: { children: React.ReactNode }) {
-  const { user, profile } = await requireUser();
+  const { user, profile, theme } = await requireUser();
   if (profile.must_change_password) redirect("/set-password");
   const admin = isAdmin(profile);
 
   if (!admin) {
     const unseen = await countUnseenAccoladeEvents(user.id);
     return (
-      <StudentShell name={profile.full_name || profile.email}>
+      <StudentShell theme={theme} name={profile.full_name || profile.email}>
         {children}
         <AccoladeToasts unseen={unseen} />
         <CardLive />
@@ -27,7 +27,7 @@ export default async function AccoladesLayout({ children }: { children: React.Re
   const supabase = await createClient();
   const { count } = await supabase.from("applications").select("id", { count: "exact", head: true }).eq("status", "pending");
   return (
-    <AdminShell name={profile.full_name || profile.email} pending={count ?? 0}>
+    <AdminShell theme={theme} name={profile.full_name || profile.email} pending={count ?? 0}>
       {children}
       <CardLive />
     </AdminShell>

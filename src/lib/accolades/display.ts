@@ -13,14 +13,17 @@ import type { AccoladeCard } from "./types";
  * Returns names, accolades and dates only (no emails or account details).
  */
 
+/** The portal's name in text stored before it was renamed (stored text itself is never changed). */
+export const currentName = <T extends string | null>(t: T) => t?.replaceAll("Hitesh Sir", "Hitesh") as T;
+
 function toCard(def: AccoladeDef, cls: Classification): Omit<AccoladeCard, "held" | "everEarned" | "statusText"> {
   const r = rarityOf(cls, def.id);
   return {
     id: def.id,
     name: def.name,
     category: def.category,
-    description: def.description,
-    criteria: def.criteria,
+    description: currentName(def.description),
+    criteria: currentName(def.criteria),
     kind: def.kind,
     primaryType: cls.primaryType.get(def.id) ?? def.kind,
     tags: cls.tags.get(def.id) ?? [],
@@ -99,7 +102,7 @@ async function computeBoard(): Promise<AccoladeBoard> {
           lastEarnedAt: row?.last_earned_at ?? null,
           timesEarned: row?.times_earned ?? 0,
           lastRevokedAt: row?.last_revoked_at ?? null,
-          revokeReason: row && !row.is_active ? row.revoke_reason : null,
+          revokeReason: row && !row.is_active ? currentName(row.revoke_reason) : null,
           retroactive: row?.retroactive ?? false,
           achievedAt: row?.achieved_at ?? null,
           note: row?.note ?? null,

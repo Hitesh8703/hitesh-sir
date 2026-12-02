@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { EmptyState, PageHeader, StatCard } from "@/components/ui";
 import { SubmitButton } from "@/components/form-bits";
 import { RARITY_STYLE, formatWhen, type Rarity } from "@/lib/accolades/types";
+import { currentName } from "@/lib/accolades/display";
 import { loadClassification, rarityOf } from "@/lib/accolades/classification";
 import { RarityMedal, RarityPill, TypeAndTags } from "@/components/rarity-medal";
 import { MASTERY_CATEGORY } from "@/lib/accolades/evaluate";
@@ -393,7 +394,7 @@ export default async function AdminAccoladesPage() {
                   <div className="mt-1.5">
                     <TypeAndTags primaryType={cls.primaryType.get(d.id) ?? d.kind} tags={cls.tags.get(d.id) ?? []} />
                   </div>
-                  <p className="mt-1 text-ink-600">{d.criteria}</p>
+                  <p className="mt-1 text-ink-600">{currentName(d.criteria)}</p>
                   <p className="mt-1.5 text-xs text-ink-500">
                     {cls.installed && (
                       <>

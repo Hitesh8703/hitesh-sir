@@ -75,7 +75,7 @@ export function AccoladeDialog({
     >
       {card && (
         <div className="max-h-[88dvh] overflow-y-auto pb-[env(safe-area-inset-bottom)]">
-          <div className="relative flex flex-col items-center bg-gradient-to-b from-[#22334c] to-[#162234] px-6 pt-8 pb-6 text-center text-ink-900">
+          <div className="relative flex flex-col items-center bg-gradient-to-b from-(--tile-1) to-white px-6 pt-8 pb-6 text-center text-ink-900">
             <button
               type="button"
               onClick={onClose}
@@ -88,7 +88,7 @@ export function AccoladeDialog({
             <div className={card.held ? "" : "opacity-90"}>
               <AccoladeArt card={card} size={168} dim={!card.everEarned} />
             </div>
-            <p className="mt-5 text-xs font-semibold tracking-widest text-gold-300 uppercase">{card.category}</p>
+            <p className="mt-5 text-xs font-semibold tracking-widest text-gold-700 uppercase">{card.category}</p>
             <h2 id="accolade-title" className="mt-1 font-display text-2xl font-semibold">
               {card.name}
             </h2>
@@ -97,9 +97,9 @@ export function AccoladeDialog({
             </div>
             <p className="mt-1.5 text-xs text-ink-600">{ownershipText(card)}</p>
             <div className="mt-3">
-              <TypeAndTags primaryType={card.primaryType} tags={card.tags} onDark />
+              <TypeAndTags primaryType={card.primaryType} tags={card.tags} />
             </div>
-            {card.manualOnly && <p className="mt-2 text-xs text-ink-600">Awarded personally by Hitesh Sir.</p>}
+            {card.manualOnly && <p className="mt-2 text-xs text-ink-600">Awarded personally by Hitesh.</p>}
           </div>
 
           <div className="space-y-5 p-6 text-sm">
@@ -155,7 +155,7 @@ export function AccoladeDialog({
                 <p className="mt-1 text-ink-700">{card.statusText}</p>
               )}
               {!card.held && card.revokeReason && <p className="mt-1 text-ink-700">Why it was lost: {card.revokeReason}</p>}
-              {card.note && <p className="mt-2 italic text-ink-700">“{card.note}” — Hitesh Sir</p>}
+              {card.note && <p className="mt-2 italic text-ink-700">“{card.note}” — Hitesh</p>}
             </div>
 
             {card.everEarned && (

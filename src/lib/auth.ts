@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { parseTheme, type UserTheme } from "@/lib/theme";
 import type { Profile } from "@/lib/types";
 
 /**
@@ -33,7 +34,8 @@ export const getCurrentUser = cache(async () => {
     .single<Profile>();
 
   if (!profile) return null;
-  return { user, profile };
+  const theme: UserTheme = { key: user.id.slice(0, 8), pref: parseTheme((claims.user_metadata as { theme?: unknown } | undefined)?.theme) };
+  return { user, profile, theme };
 });
 
 /** Where a logged-in person should land. */

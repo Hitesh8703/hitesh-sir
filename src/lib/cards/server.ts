@@ -111,7 +111,7 @@ async function computeCards(): Promise<CardsBundle> {
       db.from("student_accolades").select("student_id, accolade_id"),
     ]);
     if (error || !board.installed) return empty;
-    // Joining date: the moment Hitesh Sir approved the student (accounts are created on approval).
+    // Joining date: the moment Hitesh approved the student (accounts are created on approval).
     const joined = new Map(((people ?? []) as { id: string; created_at: string }[]).map((p) => [p.id, p.created_at]));
     for (const a of (apps ?? []) as { student_id: string; reviewed_at: string | null }[]) {
       if (a.reviewed_at && joined.has(a.student_id)) joined.set(a.student_id, a.reviewed_at);

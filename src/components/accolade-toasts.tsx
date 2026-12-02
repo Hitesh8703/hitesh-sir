@@ -99,10 +99,10 @@ export function AccoladeToasts({ unseen }: { unseen: number }) {
             <img src={t.artwork} alt="" width={44} height={44} className={`${t.tone === "secret" ? "size-16 animate-pulse" : "size-11"} shrink-0 rounded-full ${t.tone === "loss" ? "opacity-60 grayscale" : ""}`} />
           )}
           <div className="min-w-0 flex-1">
-            <p className={`text-sm font-semibold ${t.tone === "loss" ? "text-ink-900" : "text-gold-300"}`}>{t.title}</p>
-            <p className={`mt-0.5 text-xs ${t.tone === "loss" ? "text-ink-600" : "text-ink-700"}`}>{t.body}</p>
+            <p className={`text-sm font-semibold ${t.tone === "loss" ? "text-ink-900" : t.tone === "secret" ? "text-[#e2c98d]" : "text-gold-700"}`}>{t.title}</p>
+            <p className={`mt-0.5 text-xs ${t.tone === "loss" ? "text-ink-600" : t.tone === "secret" ? "text-[#dfe3ea]" : "text-ink-700"}`}>{t.body}</p>
             {t.tone !== "loss" && (
-              <Link href="/accolades" className="mt-1 inline-block text-xs font-semibold text-ink-900 underline underline-offset-2">
+              <Link href="/accolades" className={`mt-1 inline-block text-xs font-semibold underline underline-offset-2 ${t.tone === "secret" ? "text-[#fff]" : "text-ink-900"}`}>
                 View my accolades
               </Link>
             )}
@@ -110,7 +110,7 @@ export function AccoladeToasts({ unseen }: { unseen: number }) {
           <button
             type="button"
             onClick={() => setToasts((all) => all.filter((x) => x.key !== t.key))}
-            className={`shrink-0 text-lg leading-none ${t.tone === "loss" ? "text-ink-500" : "text-ink-600"}`}
+            className={`shrink-0 text-lg leading-none ${t.tone === "secret" ? "text-[#dfe3ea]" : "text-ink-600"}`}
             aria-label="Dismiss"
           >
             ×

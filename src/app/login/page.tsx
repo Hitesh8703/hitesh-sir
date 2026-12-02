@@ -9,7 +9,7 @@ import { getCurrentUser, homeFor } from "@/lib/auth";
 export const metadata: Metadata = { title: "Login" };
 
 const NOTICES: Record<string, string> = {
-  suspended: "Your account is not active. Please contact Hitesh Sir.",
+  suspended: "Your account is not active. Please contact Hitesh.",
 };
 
 export default async function LoginPage({
@@ -28,7 +28,7 @@ export default async function LoginPage({
   return (
     <AuthShell
       title="Welcome back"
-      subtitle="Log in to your Hitesh Sir account."
+      subtitle="Log in to the Hitesh Portal."
       footer={
         <>
           Don&apos;t have an account?{" "}
@@ -36,7 +36,7 @@ export default async function LoginPage({
             Apply for access
           </Link>
           <p className="mt-3 text-ink-500">
-            Forgot your password? Ask Hitesh Sir to send you new login details.
+            Forgot your password? Ask Hitesh to send you new login details.
           </p>
         </>
       }

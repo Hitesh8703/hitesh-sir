@@ -536,7 +536,7 @@ function frame(p: string, cls: CardClass, serial: string, deco: Decorations) {
     <path d="${DECK}" fill="rgba(0,0,0,.42)" stroke="url(#${p}-metal)" stroke-width="1.4"/>
     <path d="M44,299 H256" stroke="${c.metal[2]}" stroke-opacity=".35" stroke-width=".6"/>
     <path d="M120,0 L128,8 H172 L180,0" fill="${c.metal[5]}"/><path d="M120,470 L128,462 H172 L180,470" fill="${c.metal[5]}"/>`;
-  const mt = `HITESH SIR · ACADEMIC COLLECTIBLE · SERIES 01 · ${c.name} CLASS · ${c.code} · NO. HS-26-${serial} · `;
+  const mt = `HITESH · ACADEMIC COLLECTIBLE · SERIES 01 · ${c.name} CLASS · ${c.code} · NO. HS-26-${serial} · `;
   s += `<path id="${p}-mt" d="${shell(8.2, 16)}" fill="none"/><text font-family="var(--font-card-mono), monospace" font-size="4.3" letter-spacing="1.1" fill="${c.metal[5]}" opacity=".85"><textPath href="#${p}-mt">${mt.repeat(4)}</textPath></text>`;
   s += architecture(p, cls) + ornament(p, cls);
   // Accolade ornaments: five subject pips, exceptional seals, streak flame, trailblazer tick.

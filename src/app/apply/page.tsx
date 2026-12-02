@@ -9,7 +9,7 @@ export default function ApplyPage() {
   return (
     <AuthShell
       title="Apply for access"
-      subtitle="Hitesh Sir reviews every application personally. If approved, he'll send you your login details personally."
+      subtitle="Hitesh reviews every application personally. If approved, he'll send you your login details personally."
       footer={
         <>
           Already have an account?{" "}

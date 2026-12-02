@@ -1,9 +1,10 @@
 @import "tailwindcss";
 
 /*
- * One dark theme for the whole portal. The neutral scale runs from text to surface:
+ * Two themes from one set of tokens: dark here, light in [data-theme="light"] below. Every page
+ * reads these names, so nothing is written twice. The neutral scale runs from text to surface:
  * ink-950/900 are the brightest ivory text, ink-100 the softest raised slate, "white" the
- * card surface and "paper" the midnight page. Status colours are re-tuned for dark surfaces.
+ * card surface and "paper" the midnight page. Status colours are tuned for each theme's surfaces.
  */
 @theme {
   --color-white: #162234;
@@ -40,13 +41,81 @@
   --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
 }
 
+/* Surfaces and art details that are not part of the colour scale. */
+:root {
+  --surface-1: #1b2940; --surface-2: #141f31;
+  --tile-1: #22334c; --tile-2: #162234;
+  --bar: #0d1726;
+  --page-glow: #1a2a40;
+  --edge: rgba(255, 255, 255, 0.06);
+  --shadow: 0 18px 36px -24px rgba(0, 0, 0, 0.9);
+  --accent-1: #d4b56e; --accent-2: #6fb7ad; --accent-3: #9fb4cf; --accent-4: #cf9a72; --accent-5: #a9bd8f; --accent-6: #c9b9a0;
+  --gold-line: rgba(214, 192, 140, 0.2);
+  --hairline: rgba(233, 226, 208, 0.1);
+  --track: rgba(255, 255, 255, 0.11);
+  --teal-text: #82d3c7;
+  --teal-kind: #6fc2b6;
+  --teal-from: #35887e; --teal-to: #62c4b6;
+}
+
+/* Light: warm ivory pages, off-white surfaces, navy and graphite ink, champagne and teal accents. */
+[data-theme="light"] {
+  --color-white: #fffdf8;
+  --color-ink-950: #0b1626;
+  --color-ink-900: #16253a;
+  --color-ink-800: #25354b;
+  --color-ink-700: #37475e;
+  --color-ink-600: #4c5a6e;
+  --color-ink-500: #5c687a;
+  --color-ink-400: #6b7482;
+  --color-ink-300: #c4b99f;
+  --color-ink-200: #ddd3bf;
+  --color-ink-100: #efe8da;
+
+  --color-gold-100: #f3e9cf;
+  --color-gold-200: #ead9ac;
+  --color-gold-300: #d3b675;
+  --color-gold-400: #c5a35a;
+  --color-gold-500: #b08a3a;
+  --color-gold-600: #86651c;
+  --color-gold-700: #715311;
+
+  --color-paper: #f6f1e6;
+  --color-paper-dark: #fbf7ee;
+
+  --color-red-50: #fbeceb; --color-red-100: #f6d9d7; --color-red-200: #e5b4b1; --color-red-700: #a12a2b; --color-red-800: #8a2123;
+  --color-amber-50: #fbf1d6; --color-amber-200: #e3c67f; --color-amber-500: #b77f17; --color-amber-700: #80560a; --color-amber-800: #704b09; --color-amber-900: #5c3d08;
+  --color-emerald-50: #e3f1ed; --color-emerald-200: #a5d0c7; --color-emerald-500: #2f8d80; --color-emerald-600: #267a6f; --color-emerald-700: #1a655b; --color-emerald-800: #15544c;
+  --color-sky-50: #e5eff6; --color-sky-200: #a9c9de; --color-sky-800: #1d4d6f;
+
+  --surface-1: #fffdf8; --surface-2: #fbf6ec;
+  --tile-1: #fffdf8; --tile-2: #f7f0e2;
+  --bar: #fffaf0;
+  --page-glow: #fffcf5;
+  --edge: rgba(255, 255, 255, 0.9);
+  --shadow: 0 1px 2px rgba(60, 46, 16, 0.06), 0 16px 30px -24px rgba(60, 46, 16, 0.45);
+  --accent-1: #826118; --accent-2: #1f766b; --accent-3: #43628c; --accent-4: #9a5a2c; --accent-5: #57713a; --accent-6: #7a6340;
+  --gold-line: rgba(134, 101, 28, 0.3);
+  --hairline: rgba(22, 37, 58, 0.13);
+  --track: rgba(22, 37, 58, 0.12);
+  --teal-text: #1a655b;
+  --teal-kind: #1a6c62;
+  --teal-from: #2b7c72; --teal-to: #4aa597;
+  color-scheme: light;
+}
+
+/* The light and dark pages cross-fade as two still pictures, so nothing on the page moves. */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.18s; }
+/* Each theme button names the theme it switches to. */
+[data-theme="light"] .to-light, html:not([data-theme="light"]) .to-dark { display: none; }
+
 html {
   color-scheme: dark;
   -webkit-tap-highlight-color: transparent;
 }
 
 body {
-  background: #0b1320 radial-gradient(90% 620px at 50% 0, #1a2a40 0, transparent 70%) no-repeat;
+  background: var(--color-paper) radial-gradient(90% 620px at 50% 0, var(--page-glow) 0, transparent 70%) no-repeat;
   color: var(--color-ink-900);
 }
 
@@ -96,8 +165,8 @@ body {
   }
 
   .card {
-    @apply rounded-2xl border border-ink-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_18px_36px_-24px_rgba(0,0,0,0.9)];
-    background: linear-gradient(168deg, #1b2940, #141f31 60%);
+    @apply rounded-2xl border border-ink-200 shadow-[inset_0_1px_0_var(--edge),var(--shadow)];
+    background: linear-gradient(168deg, var(--surface-1), var(--surface-2) 60%);
   }
 
   .eyebrow {

@@ -7,7 +7,7 @@ import type { ActionState } from "@/lib/types";
 
 /**
  * Public application form. This NEVER creates an account — it only records a
- * pending application for Hitesh Sir to review. The database does not allow
+ * pending application for Hitesh to review. The database does not allow
  * the public to write to the applications table directly; only this server
  * code (after validation) can.
  */
@@ -47,18 +47,18 @@ export async function submitApplication(
     .eq("status", "pending")
     .maybeSingle();
   if (pending)
-    return { error: "You have already applied with this email. Hitesh Sir will review it soon." };
+    return { error: "You have already applied with this email. Hitesh will review it soon." };
 
   const { error } = await admin.from("applications").insert({ full_name: fullName, email });
   if (error) {
     if (error.code === "23505")
-      return { error: "You have already applied with this email. Hitesh Sir will review it soon." };
+      return { error: "You have already applied with this email. Hitesh will review it soon." };
     console.error("Application insert failed:", error.message);
     return { error: "Something went wrong while sending your application. Please try again." };
   }
 
   return {
     success:
-      "Thank you! Your application has been received. If it is approved, Hitesh Sir will send you your login details personally.",
+      "Thank you! Your application has been received. If it is approved, Hitesh will send you your login details personally.",
   };
 }

@@ -61,8 +61,8 @@ export function PdfReader({ url, title, downloadHref }: { url: string; title: st
   const button = "grid size-11 shrink-0 place-items-center rounded-lg text-xl font-semibold text-ink-900 active:bg-ink-200 disabled:opacity-40";
 
   return (
-    <div className="flex h-dvh flex-col bg-[#0b1320]">
-      <header className="flex items-center gap-1 border-b border-ink-200 bg-[#0d1726] px-2 py-1 pt-[max(0.25rem,env(safe-area-inset-top))]">
+    <div className="flex h-dvh flex-col bg-paper">
+      <header className="flex items-center gap-1 border-b border-ink-200 bg-(--bar) px-2 py-1 pt-[max(0.25rem,env(safe-area-inset-top))]">
         <div className="min-w-0 flex-1 px-2">
           <h1 className="truncate text-sm font-semibold">{title}</h1>
           <p className="text-xs text-ink-600" aria-live="polite">

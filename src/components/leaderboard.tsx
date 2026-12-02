@@ -92,7 +92,7 @@ function RankList({ rows, shared, id, strips = true }: { rows: LeaderboardRow[];
               id={me ? `${id}-me` : undefined}
               className={`cv-row flex scroll-mt-6 items-start gap-3 rounded-2xl border p-3 sm:gap-4 sm:p-4 ${
                 me ? "border-gold-600/70" : top ? "border-ink-300" : "border-ink-200/80"
-              } ${top ? "bg-gradient-to-b from-[#24364f] to-[#18263a] sm:py-5" : "bg-paper-dark/60"}`}
+              } ${top ? "bg-gradient-to-b from-(--tile-1) to-(--tile-2) sm:py-5" : "bg-paper-dark/60"}`}
             >
               <span className={`grid shrink-0 place-items-center rounded-xl font-display font-semibold ${top ? `size-12 text-2xl shadow-[inset_0_1px_0_rgba(255,255,255,0.5)] ${PLATE[i]}` : "size-10 bg-ink-100 text-lg text-ink-700"}`}>
                 <span className="sr-only">Rank </span>
@@ -156,7 +156,7 @@ export function Leaderboard({ boards, ...shared }: { boards: Leaderboards } & Sh
   const historicalPanel = historical ? (
     <>
       <div className="rounded-xl border border-gold-600/40 bg-ink-100 px-4 py-3 text-ink-900">
-        <h3 className="font-display text-xl font-semibold text-gold-300">Historical Leaderboard</h3>
+        <h3 className="font-display text-xl font-semibold text-gold-700">Historical Leaderboard</h3>
         <p className="text-sm text-ink-600">All semesters combined, never reset. {rule}</p>
       </div>
       <RankList id="historical" rows={historical.rows} shared={shared} />

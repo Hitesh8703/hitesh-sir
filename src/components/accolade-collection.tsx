@@ -31,7 +31,7 @@ const Tile = memo(function Tile({ c, state, onOpen }: { c: AccoladeCard; state: 
         type="button"
         onClick={() => onOpen(c)}
         className={`flex h-full w-full flex-col items-center gap-2.5 rounded-2xl border px-3 py-5 text-center transition-[border-color,transform] hover:border-gold-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500 active:scale-[0.97] ${
-          dim ? "border-ink-200/70 bg-paper-dark/60" : "border-ink-200 bg-gradient-to-b from-[#1f2f48] to-[#152032]"
+          dim ? "border-ink-200/70 bg-paper-dark/60" : "border-ink-200 bg-gradient-to-b from-(--tile-1) to-(--tile-2)"
         }`}
       >
         <AccoladeArt card={c} size={84} dim={dim} />

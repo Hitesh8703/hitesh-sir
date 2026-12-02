@@ -4,7 +4,9 @@ import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Logo } from "@/components/logo";
+import { ThemeSync, ThemeToggle, leaveTheme } from "@/components/theme-toggle";
 import { signOut } from "@/app/login/actions";
+import type { UserTheme } from "@/lib/theme";
 
 /* The frame around every signed-in page: a collapsible sidebar on desktop, a bottom bar on
    phones. With more than five sections, phones show the first four and a "More" panel. */
@@ -49,7 +51,7 @@ function Count({ n, className = "" }: { n?: number; className?: string }) {
   );
 }
 
-export function AppShell({ name, home, badge, sections, children }: { name: string; home: string; badge?: string; sections: Section[]; children: ReactNode }) {
+export function AppShell({ name, theme, home, badge, sections, children }: { name: string; theme: UserTheme; home: string; badge?: string; sections: Section[]; children: ReactNode }) {
   const pathname = usePathname();
   const collapsed = useSyncExternalStore(subscribe, isCollapsed, () => false);
   const toggle = () => {
@@ -69,6 +71,7 @@ export function AppShell({ name, home, badge, sections, children }: { name: stri
 
   return (
     <div className="flex min-h-dvh">
+      <ThemeSync theme={theme} />
       <aside className={`sticky top-0 hidden h-dvh shrink-0 flex-col overflow-y-auto border-r border-ink-200 bg-paper-dark/80 px-3 py-5 lg:flex ${collapsed ? "w-[76px]" : "w-60"}`}>
         <div className={`flex h-10 shrink-0 items-center overflow-hidden ${collapsed ? "w-9 self-center" : "px-2"}`}>
           <Logo href={home} />
@@ -94,7 +97,8 @@ export function AppShell({ name, home, badge, sections, children }: { name: stri
         </nav>
         <div className="mt-auto space-y-2 pt-6">
           {!collapsed && <p className="truncate px-3 text-sm font-medium text-ink-700">{name}</p>}
-          <form action={signOut}>
+          <ThemeToggle label={collapsed ? "hidden" : "shown"} className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3.5 text-sm font-medium text-ink-600 hover:bg-ink-100 hover:text-ink-900" />
+          <form action={signOut} onSubmit={leaveTheme}>
             <button type="submit" title="Sign out" className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3.5 text-sm font-medium text-ink-600 hover:bg-ink-100 hover:text-ink-900">
               <Icon d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9" />
               <span className={collapsed ? "sr-only" : ""}>Sign out</span>
@@ -110,16 +114,19 @@ export function AppShell({ name, home, badge, sections, children }: { name: stri
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex items-center justify-between gap-3 px-4 pt-3 lg:hidden">
           <Logo href={home} />
-          <form action={signOut}>
+          <div className="flex items-center gap-1">
+          <ThemeToggle />
+          <form action={signOut} onSubmit={leaveTheme}>
             <button type="submit" className="min-h-11 rounded-lg px-3 text-sm font-medium text-ink-600 hover:text-ink-900">
               Sign out
             </button>
           </form>
+          </div>
         </header>
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-5 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-6 lg:px-10 lg:pt-10 lg:pb-14">{children}</main>
       </div>
 
-      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 border-t border-ink-200 bg-[#0d1726] pb-[env(safe-area-inset-bottom)] lg:hidden">
+      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 border-t border-ink-200 bg-(--bar) pb-[env(safe-area-inset-bottom)] lg:hidden">
         <ul className="mx-auto grid max-w-lg grid-cols-5">
           {bar.map((s) => (
             <li key={s.href}>
