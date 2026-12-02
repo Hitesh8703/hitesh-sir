@@ -47,7 +47,9 @@ export function PaperLink({
       href={`/papers/${paperId}/open${download ? "?download=1" : ""}`}
       {...(download ? {} : { target: "_blank", rel: "noopener noreferrer" })}
       className={className}
-      onClick={() => {
+      onClick={(e) => {
+        // A browser that says it cannot show PDFs gets the in-tab reader instead of a download.
+        if (!download && navigator.pdfViewerEnabled === false) e.currentTarget.href = `/papers/${paperId}/open?reader=1`;
         if (opened) return;
         waiting.current = true;
         setTimeout(() => {
