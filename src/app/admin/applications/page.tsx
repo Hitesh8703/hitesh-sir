@@ -17,6 +17,12 @@ const TABS: { key: ApplicationStatus; label: string }[] = [
   { key: "rejected", label: "Rejected" },
 ];
 
+const BADGE: Record<ApplicationStatus, { label: string; style: string }> = {
+  pending: { label: "Pending", style: "bg-amber-50 text-amber-800 ring-amber-200" },
+  approved: { label: "Approved", style: "bg-emerald-50 text-emerald-800 ring-emerald-200" },
+  rejected: { label: "Rejected", style: "bg-red-50 text-red-700 ring-red-200" },
+};
+
 export default async function ApplicationsPage({
   searchParams,
 }: {
@@ -29,7 +35,7 @@ export default async function ApplicationsPage({
   const supabase = await createClient();
   const { data } = await supabase
     .from("applications")
-    .select("id, full_name, email, status, created_at, reviewed_at")
+    .select("id, full_name, email, username, account_id, status, created_at, reviewed_at")
     .eq("status", status)
     .order("created_at", { ascending: status === "pending" });
   const applications = (data ?? []) as Application[];
@@ -38,7 +44,7 @@ export default async function ApplicationsPage({
     <div className="space-y-8">
       <PageHeader
         title="Applications"
-        description="Approve to create a student account. You'll get a temporary password to send them privately. Reject to decline."
+        description="Approved students log in with the email and password they signed up with. Rejected students cannot access the portal."
       />
 
       <div className="flex gap-1 rounded-xl border border-ink-200 bg-paper-dark p-1 sm:inline-flex">
@@ -57,26 +63,34 @@ export default async function ApplicationsPage({
 
       {applications.length === 0 ? (
         <EmptyState title={`No ${status} applications`}>
-          {status === "pending" ? "New applications from the Apply page will appear here." : null}
+          {status === "pending" ? "New registrations from the Sign Up page will appear here." : null}
         </EmptyState>
       ) : (
         <ul className="grid grid-cols-1 gap-4">
           {applications.map((a) => (
             <li key={a.id} className="card flex min-w-0 flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
-                <p className="text-lg font-semibold wrap-anywhere">{a.full_name}</p>
+                <p className="flex flex-wrap items-center gap-2 text-lg font-semibold wrap-anywhere">
+                  {a.full_name}
+                  <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ${BADGE[a.status].style}`}>{BADGE[a.status].label}</span>
+                </p>
                 <p className="text-sm text-ink-600 wrap-anywhere">{a.email}</p>
+                <p className="text-sm text-ink-600 wrap-anywhere">User ID: {a.username ?? "none (earlier application)"}</p>
                 <p className="mt-1 text-xs text-ink-500">
-                  Applied {formatDate(a.created_at)}
+                  Registered {formatDate(a.created_at)}
                   {a.reviewed_at && ` · Reviewed ${formatDate(a.reviewed_at)}`}
                 </p>
               </div>
               {a.status === "pending" ? (
-                <ApplicationActions id={a.id} name={a.full_name} />
+                <ApplicationActions id={a.id} name={a.full_name} hasLogin={!!a.account_id} />
               ) : (
                 <form action={deleteApplication}>
                   <input type="hidden" name="id" value={a.id} />
-                  <SubmitButton className="btn btn-ghost btn-sm" pendingText="Removing…" confirmMessage="Remove this record from the list? (This does not affect any student account.)">
+                  <SubmitButton className="btn btn-ghost btn-sm" pendingText="Removing…" confirmMessage={
+                      a.status === "rejected" && a.account_id
+                        ? "Permanently remove this rejected registration and its unused login? The email and User ID can then be registered again."
+                        : "Remove this record from the list? (This does not affect any student account.)"
+                    }>
                     Remove record
                   </SubmitButton>
                 </form>

@@ -117,7 +117,7 @@ export function AppShell({ name, theme, home, badge, sections, children }: { nam
           <div className="flex items-center gap-1">
           <ThemeToggle />
           <form action={signOut} onSubmit={leaveTheme}>
-            <button type="submit" className="min-h-11 rounded-lg px-3 text-sm font-medium text-ink-600 hover:text-ink-900">
+            <button type="submit" className="min-h-11 rounded-lg px-2 text-sm font-medium whitespace-nowrap text-ink-600 hover:text-ink-900">
               Sign out
             </button>
           </form>

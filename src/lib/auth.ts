@@ -16,7 +16,10 @@ export function isAdmin(profile: Pick<Profile, "role" | "email">): boolean {
   return profile.role === "admin" && !!adminEmail && profile.email.toLowerCase() === adminEmail;
 }
 
-/** The logged-in user and their profile, or null. Cached for one request. */
+/**
+ * The logged-in user and their profile, or null. Cached for one request.
+ * A pending or rejected registration has a login but no profile, so it counts as not logged in.
+ */
 export const getCurrentUser = cache(async () => {
   const supabase = await createClient();
   // Verifies the login token's signature locally (Supabase's public signing key),

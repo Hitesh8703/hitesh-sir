@@ -44,13 +44,13 @@ function CredentialsCard({ credentials, onHide }: { credentials: Credentials; on
   const [copied, setCopied] = useState(false);
 
   const message = [
-    `Hi ${credentials.name}, you're approved for Hitesh Portal!`,
+    `Hi ${credentials.name}, here are your login details for Hitesh's Portal.`,
     ``,
     `Website: ${window.location.origin}/login`,
     `Email: ${credentials.email}`,
     `Temporary password: ${credentials.password}`,
     ``,
-    `You'll be asked to choose your own password the first time you log in.`,
+    `You'll be asked to choose your own password when you log in.`,
   ].join("\n");
 
   async function copy() {
@@ -73,7 +73,7 @@ function CredentialsCard({ credentials, onHide }: { credentials: Credentials; on
       </dl>
       <p className="mt-3 text-xs text-ink-600">
         Shown only once and never saved. If you lose it, use <strong>New password</strong> on the Students page.
-        They must choose their own password at first login.
+        They must choose their own password when they log in.
       </p>
       <div className="mt-4 flex flex-wrap gap-2">
         <button type="button" onClick={copy} className="btn btn-primary btn-sm">

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 
-/** Two-column layout shared by the Login, Apply and Set-password pages. */
+/** Two-column layout shared by the Login, Sign Up and Set-password pages. */
 export function AuthShell({
   title,
   subtitle,
@@ -21,7 +21,7 @@ export function AuthShell({
         <div className="pointer-events-none absolute -bottom-48 -left-24 size-[420px] rounded-full bg-ink-300/40 blur-3xl" />
         <Logo />
         <div className="relative mt-auto max-w-md">
-          <p className="eyebrow text-gold-600">Private academic portal</p>
+          <p className="eyebrow text-gold-600">Hitesh&apos;s Portal</p>
           <blockquote className="mt-5 font-display text-3xl leading-snug">
             “Hehehe Skill Issue”
           </blockquote>

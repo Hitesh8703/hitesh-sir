@@ -36,7 +36,7 @@ export function LoginForm({ notice }: { notice?: string }) {
           placeholder="Your password"
         />
         <p className="mt-2 text-xs text-ink-500">
-          First time? Use the temporary password Hitesh sent you.
+          If Hitesh gave you a temporary password, enter it here.
         </p>
       </div>
       <SubmitButton className="btn btn-primary btn-lg w-full" pendingText="Signing in…">

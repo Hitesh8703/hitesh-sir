@@ -21,7 +21,7 @@ export default async function StudentsPage({
   const [{ data: profileRows }, { data: progressRows }, { count: paperCount }] = await Promise.all([
     supabase
       .from("profiles")
-      .select("id, email, full_name, role, status, must_change_password, created_at")
+      .select("id, email, full_name, role, status, must_change_password, created_at, username")
       .eq("role", "student")
       .order("created_at", { ascending: false }),
     supabase.from("paper_progress").select("student_id, status"),
@@ -36,9 +36,9 @@ export default async function StudentsPage({
     totals.set(row.student_id, t);
   }
 
-  const all = (profileRows ?? []) as Profile[];
+  const all = (profileRows ?? []) as (Profile & { username: string | null })[];
   const students = query
-    ? all.filter((s) => s.full_name.toLowerCase().includes(query) || s.email.includes(query))
+    ? all.filter((s) => s.full_name.toLowerCase().includes(query) || s.email.includes(query) || s.username?.toLowerCase().includes(query))
     : all;
   const papers = paperCount ?? 0;
 
@@ -49,7 +49,7 @@ export default async function StudentsPage({
         description={`${all.filter((s) => s.status === "active").length} active · ${all.filter((s) => s.status === "suspended").length} suspended`}
         actions={
           <form className="flex gap-2" action="/admin/students">
-            <input name="q" defaultValue={q} placeholder="Search name or email" className="input min-w-0 flex-1 sm:w-64" aria-label="Search students" />
+            <input name="q" defaultValue={q} placeholder="Search name, email or User ID" className="input min-w-0 flex-1 sm:w-64" aria-label="Search students" />
             <button className="btn btn-outline" type="submit">
               Search
             </button>
@@ -79,6 +79,7 @@ export default async function StudentsPage({
                     )}
                   </p>
                   <p className="text-sm text-ink-600 wrap-anywhere">{s.email}</p>
+                  {s.username && <p className="text-sm text-ink-600 wrap-anywhere">User ID: {s.username}</p>}
                   <p className="text-xs text-ink-500">Joined {formatDate(s.created_at)}</p>
                 </div>
                 <div className="lg:w-1/4">

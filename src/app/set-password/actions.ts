@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { homeFor, requireUser } from "@/lib/auth";
+import { passwordProblem } from "@/lib/registration";
 import type { ActionState } from "@/lib/types";
 
 export async function setPermanentPassword(
@@ -15,10 +16,8 @@ export async function setPermanentPassword(
   const password = String(formData.get("password") ?? "");
   const confirm = String(formData.get("confirm") ?? "");
 
-  if (password.length < 8) return { error: "Your password must be at least 8 characters long." };
-  if (password.length > 72) return { error: "Your password must be 72 characters or fewer." };
-  if (!/[A-Za-z]/.test(password) || !/[0-9]/.test(password))
-    return { error: "Use at least one letter and one number." };
+  const problem = passwordProblem(password);
+  if (problem) return { error: problem };
   if (password !== confirm) return { error: "The two passwords do not match." };
 
   const supabase = await createClient();

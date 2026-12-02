@@ -28,12 +28,12 @@ export default async function LoginPage({
   return (
     <AuthShell
       title="Welcome back"
-      subtitle="Log in to the Hitesh Portal."
+      subtitle="Log in to Hitesh's Portal."
       footer={
         <>
           Don&apos;t have an account?{" "}
-          <Link href="/apply" className="font-semibold text-ink-900 underline decoration-gold-500 underline-offset-4">
-            Apply for access
+          <Link href="/signup" className="font-semibold text-ink-900 underline decoration-gold-500 underline-offset-4">
+            Sign Up
           </Link>
           <p className="mt-3 text-ink-500">
             Forgot your password? Ask Hitesh to send you new login details.

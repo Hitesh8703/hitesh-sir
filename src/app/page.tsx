@@ -25,10 +25,10 @@ const features = [
 ];
 
 const steps = [
-  { n: "01", title: "Apply", body: "Send your full name and email address." },
-  { n: "02", title: "Get approved", body: "Hitesh personally reviews every application." },
-  { n: "03", title: "Get your login", body: "Hitesh sends you a private, one-time password." },
-  { n: "04", title: "Start learning", body: "Set your own password and open your papers." },
+  { n: "01", title: "Sign up", body: "Create your account and choose your own password." },
+  { n: "02", title: "Get approved", body: "Hitesh personally reviews every registration." },
+  { n: "03", title: "Log in", body: "Use the same email and password you signed up with." },
+  { n: "04", title: "Start learning", body: "Open your papers and track your progress." },
 ];
 
 export default function HomePage() {
@@ -42,8 +42,8 @@ export default function HomePage() {
             <Link href="/login" className="btn btn-ghost btn-sm sm:px-4 sm:py-2 sm:text-sm">
               Login
             </Link>
-            <Link href="/apply" className="btn btn-primary btn-sm sm:px-4 sm:py-2 sm:text-sm">
-              Apply
+            <Link href="/signup" className="btn btn-primary btn-sm hidden! sm:inline-flex! sm:px-4 sm:py-2 sm:text-sm">
+              Sign Up
             </Link>
           </nav>
         </div>
@@ -55,7 +55,7 @@ export default function HomePage() {
           <div className="pointer-events-none absolute inset-x-0 -top-24 mx-auto h-[420px] max-w-4xl rounded-full bg-gold-300/10 blur-3xl" />
           <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 pt-14 pb-20 sm:px-6 sm:pt-20 lg:grid-cols-[1.1fr_1fr] lg:pt-24">
             <div>
-              <p className="eyebrow">Private academic portal</p>
+              <p className="eyebrow">Hitesh&apos;s Portal</p>
               <h1 className="mt-4 font-display text-[2.6rem] leading-[1.08] font-semibold tracking-tight text-ink-950 sm:text-6xl">
                 Skill issues removed with <span className="italic text-gold-600">Hitesh</span>
               </h1>
@@ -70,12 +70,12 @@ export default function HomePage() {
                     <path d="M5 12h14M13 6l6 6-6 6" />
                   </svg>
                 </Link>
-                <Link href="/apply" className="btn btn-outline btn-lg">
-                  Apply for access
+                <Link href="/signup" className="btn btn-outline btn-lg">
+                  Sign Up
                 </Link>
               </div>
               <p className="mt-4 text-sm text-ink-500">
-                Already a student? Log in. New here? Apply — accounts are created only after approval.
+                Already a student? Log in. New here? Sign up and wait for approval.
               </p>
             </div>
 
@@ -157,14 +157,14 @@ export default function HomePage() {
           <div className="mt-14 flex flex-col items-start justify-between gap-6 rounded-3xl border border-ink-200 bg-ink-100 p-8 text-ink-900 sm:flex-row sm:items-center sm:p-10">
             <div>
               <p className="font-display text-2xl font-semibold">Ready to begin?</p>
-              <p className="mt-1 text-ink-600">Applications are reviewed personally by Hitesh.</p>
+              <p className="mt-1 text-ink-600">Registrations are reviewed personally by Hitesh.</p>
             </div>
             <div className="flex w-full gap-3 sm:w-auto">
               <Link href="/login" className="btn flex-1 border border-ink-300 text-ink-900 hover:bg-ink-200 sm:flex-none">
                 Login
               </Link>
-              <Link href="/apply" className="btn btn-gold flex-1 sm:flex-none">
-                Apply
+              <Link href="/signup" className="btn btn-gold flex-1 sm:flex-none">
+                Sign Up
               </Link>
             </div>
           </div>
@@ -173,7 +173,7 @@ export default function HomePage() {
 
       <footer className="border-t border-ink-200/60">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 py-6 text-sm text-ink-500 sm:flex-row sm:px-6">
-          <p>© {new Date().getFullYear()} Hitesh. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} Hitesh&apos;s Portal. All rights reserved.</p>
           <p>Private portal for approved students.</p>
         </div>
       </footer>

@@ -6,7 +6,7 @@ import { approveApplication, rejectApplication } from "./actions";
 import type { ActionState } from "@/lib/types";
 import { FormAlert, SubmitButton } from "@/components/form-bits";
 
-export function ApplicationActions({ id, name }: { id: string; name: string }) {
+export function ApplicationActions({ id, name, hasLogin }: { id: string; name: string; hasLogin: boolean }) {
   const showCredentials = useShowCredentials();
   const [approveState, approve] = useActionState(async (prev: ActionState, formData: FormData) => {
     const result = await approveApplication(prev, formData);
@@ -21,13 +21,17 @@ export function ApplicationActions({ id, name }: { id: string; name: string }) {
       <div className="grid grid-cols-2 gap-2.5 [&_button]:w-full">
         <form action={reject}>
           <input type="hidden" name="id" value={id} />
-          <SubmitButton className="btn btn-danger btn-sm" pendingText="Rejecting…" confirmMessage={`Reject the application from ${name}?`}>
+          <SubmitButton className="btn btn-danger btn-sm" pendingText="Rejecting…" confirmMessage={`Reject the registration from ${name}? They will not be able to access the portal. The record is kept.`}>
             Reject
           </SubmitButton>
         </form>
         <form action={approve}>
           <input type="hidden" name="id" value={id} />
-          <SubmitButton className="btn btn-success btn-sm" pendingText="Approving…" confirmMessage={`Approve ${name}? This creates their student account and shows you a temporary password to send them.`}>
+          <SubmitButton className="btn btn-success btn-sm" pendingText="Approving…" confirmMessage={
+              hasLogin
+                ? `Approve ${name}? They can then log in with the email and password they chose.`
+                : `Approve ${name}? This earlier application has no password, so you will be shown a temporary one to send them.`
+            }>
             Approve
           </SubmitButton>
         </form>

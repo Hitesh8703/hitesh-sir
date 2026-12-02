@@ -54,7 +54,7 @@ export const themeBoot = String.raw`(function boot() {
         }
         catch { }
     };
-    const scope = () => (/^\/(login|apply|set-password)?\/?$/.test(location.pathname) ? "guest" : get(USER) || "guest");
+    const scope = () => (/^\/(login|signup|set-password)?\/?$/.test(location.pathname) ? "guest" : get(USER) || "guest");
     const read = (k) => {
         try {
             const v = JSON.parse(get("hs-theme:" + k) || "null");

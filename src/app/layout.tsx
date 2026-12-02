@@ -19,11 +19,11 @@ const cardMono = JetBrains_Mono({ variable: "--font-card-mono", subsets: ["latin
 
 export const metadata: Metadata = {
   title: {
-    default: "Hitesh Portal",
-    template: "%s · Hitesh Portal",
+    default: "Hitesh's Portal",
+    template: "%s · Hitesh's Portal",
   },
   description:
-    "Hitesh Portal: subjects, papers and progress in one private place.",
+    "Hitesh's Portal: subjects, papers and progress in one private place.",
 };
 
 export const viewport: Viewport = {

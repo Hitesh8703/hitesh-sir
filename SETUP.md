@@ -1,4 +1,4 @@
-# Hitesh Sir — Setup Guide (for beginners)
+# Hitesh's Portal — Setup Guide (for beginners)
 
 Follow these steps **in order**. Each one says exactly where to click.
 You never paste secret keys into code files — only into `.env.local`
@@ -9,7 +9,7 @@ You never paste secret keys into code files — only into `.env.local`
 ## ✅ Already done for you
 
 - The website code is in this folder (Next.js + TypeScript + Tailwind).
-- Homepage, Login, Apply, Set-password, Student dashboard, Admin dashboard,
+- Homepage, Login, Sign Up, Set-password, Student dashboard, Admin dashboard,
   applications, subjects & PDFs, students, progress tracking, analytics.
 - The database design with Row Level Security: `supabase/schema.sql`.
 
@@ -77,20 +77,18 @@ created when you approve an application.
 
 `.env.local` is automatically excluded from GitHub, so it stays on your computer.
 
-## Step 6 — How students get their login (no email service needed)
+## Step 6 — How students join (no email service needed)
 
-There is no email service. When you click **Approve** on an application:
+Run `supabase/registration-1.sql` once in the SQL Editor (after the other files). Then:
 
-1. The student's account is created.
-2. A card appears at the top of the page with their **email** and a
-   **temporary password**, plus a **Copy message** button that copies a
-   ready-made message (website link, email, password).
-3. Send that message to the student **privately** (WhatsApp, Instagram DM, etc.).
-4. When they first log in, they **must** choose their own password.
+1. A student selects **Sign Up** and chooses an email, a User ID and a password.
+2. You see them under **Applications** as Pending. They have no access yet.
+3. **Approve**: they log in with the password they chose. **Reject**: they cannot log in;
+   the record is kept.
 
-The temporary password is shown **only once** and is never saved anywhere.
-If you lose it, or a student forgets their password, go to **Students** →
-**New password** to make a fresh one.
+No email is sent, so tell the student yourself once they are approved.
+If a student forgets their password, go to **Students** → **New password**. The temporary
+password is shown **only once** and never saved; they must choose their own when they log in.
 
 ## Step 7 — Run the website on your computer
 
@@ -109,12 +107,10 @@ Do these in order and tick them off:
 
 - [ ] Log in at `/login` with your admin email/password → you land on **/admin**.
 - [ ] **Subjects & PDFs** → add a subject → **Manage PDFs** → upload a PDF.
-- [ ] In a **private/incognito window**, go to `/apply` and apply with a test email
-      (it can be any address you can type, e.g. a second email of yours).
-- [ ] Back in admin → **Applications** → **Approve** → a card shows the
-      temporary password → click **Copy message**.
-- [ ] In the incognito window → log in with that email and temporary password → you are asked to
-      set a permanent password.
+- [ ] In a **private/incognito window**, go to `/signup` and register with a test email.
+- [ ] Try to log in there → you are told the registration is awaiting approval.
+- [ ] Back in admin → **Applications** → **Approve**.
+- [ ] In the incognito window → log in with the same email and password.
 - [ ] As the student: open a PDF (status becomes **Viewed / In Progress**),
       download it, **Mark as completed**, search for it.
 - [ ] Admin **Overview** shows the student, the views and completions.

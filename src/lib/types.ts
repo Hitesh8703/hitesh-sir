@@ -17,6 +17,10 @@ export type Application = {
   id: string;
   full_name: string;
   email: string;
+  /** User ID chosen at Sign Up (null for earlier applications). */
+  username: string | null;
+  /** Login made at Sign Up (null for earlier applications, which get a temporary password). */
+  account_id: string | null;
   status: ApplicationStatus;
   created_at: string;
   reviewed_at: string | null;

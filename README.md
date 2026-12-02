@@ -1,4 +1,4 @@
-# Hitesh Sir — Academic Portal
+# Hitesh's Portal
 
 Private student portal: applications & approvals, subjects and PDF papers,
 progress tracking and analytics.
@@ -13,7 +13,7 @@ npm run dev     # http://localhost:3000
 ```
 
 Key folders:
-- `src/app` — pages (`/`, `/login`, `/apply`, `/set-password`, `/dashboard`, `/subjects`, `/admin/...`)
+- `src/app` — pages (`/`, `/login`, `/signup`, `/set-password`, `/dashboard`, `/subjects`, `/admin/...`)
 - `src/lib` — Supabase clients, auth checks, helpers
 - `supabase/schema.sql` — database tables, Row Level Security, storage bucket
 - `supabase/make-admin.sql` — makes Hitesh the single administrator
