@@ -208,9 +208,9 @@ export function AccoladeStrip({
   if (cards.length === 0) return null;
   return (
     <>
-      <ul className="mt-1.5 flex flex-wrap gap-1.5" aria-label={`${studentName}'s accolades`}>
+      <ul className="-mx-1.5 mt-1.5 flex gap-2 overflow-x-auto px-1.5 py-2 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible" aria-label={`${studentName}'s accolades`}>
         {cards.map((c) => (
-          <li key={c.id}>
+          <li key={c.id} className="shrink-0">
             <button
               type="button"
               onClick={() => {
