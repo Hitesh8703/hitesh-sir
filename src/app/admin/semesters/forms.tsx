@@ -50,7 +50,7 @@ export function TermSubjectsForm({
         {subjects.map((s) => (
           <label
             key={s.id}
-            className="flex cursor-pointer items-center gap-2 rounded-lg border border-ink-200 px-3 py-1.5 text-sm has-checked:border-gold-400 has-checked:bg-gold-100/60"
+            className="flex cursor-pointer items-center gap-2 rounded-lg border border-ink-200 min-h-11 px-3 py-1.5 text-sm has-checked:border-gold-400 has-checked:bg-gold-100/60"
           >
             <input type="checkbox" name="subject" value={s.id} defaultChecked={chosen.includes(s.id)} className="accent-gold-600" />
             {s.name}
@@ -78,9 +78,9 @@ export function StudentTermsForm({
     <form action={action} className="space-y-4">
       <ul className="grid gap-2 sm:grid-cols-2">
         {students.map((s) => (
-          <li key={s.id} className="flex min-w-0 items-center justify-between gap-3 rounded-lg border border-ink-100 px-3 py-2">
-            <span className="min-w-0 truncate text-sm font-medium">{s.name}</span>
-            <select name={`term_${s.id}`} defaultValue={s.termId ?? ""} className="input w-40 shrink-0 py-1 text-sm" aria-label={`Semester for ${s.name}`}>
+          <li key={s.id} className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-lg border border-ink-200 px-3 py-3">
+            <span className="min-w-0 text-sm font-medium wrap-anywhere">{s.name}</span>
+            <select name={`term_${s.id}`} defaultValue={s.termId ?? ""} className="input w-full py-2 text-sm sm:w-44" aria-label={`Semester for ${s.name}`}>
               <option value="">Current semester</option>
               {terms.map((t) => (
                 <option key={t.id} value={t.id}>{t.name}</option>
@@ -138,7 +138,7 @@ export function TermCohortForm({ termId, students, chosen }: { termId: string; s
       <p className="text-sm text-ink-600">Tick who takes part. If nobody is ticked, everyone in the outgoing semester continues automatically.</p>
       <div className="flex flex-wrap gap-2">
         {students.map((s) => (
-          <label key={s.id} className="flex cursor-pointer items-center gap-2 rounded-lg border border-ink-200 px-3 py-1.5 text-sm has-checked:border-gold-400 has-checked:bg-gold-100/60">
+          <label key={s.id} className="flex cursor-pointer items-center gap-2 rounded-lg border border-ink-200 min-h-11 px-3 py-1.5 text-sm has-checked:border-gold-400 has-checked:bg-gold-100/60">
             <input type="checkbox" name="student" value={s.id} defaultChecked={chosen.includes(s.id)} className="accent-gold-600" />
             {s.name}
           </label>

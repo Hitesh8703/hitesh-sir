@@ -1,8 +1,7 @@
-import { AppHeader } from "@/components/app-header";
+import { AdminShell } from "@/components/admin-shell";
 import { CredentialsProvider } from "@/components/credentials";
 import { CardLive } from "@/components/card-live";
 import { requireAdmin } from "@/lib/auth";
-import { adminLinks } from "@/lib/nav";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -14,17 +13,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     .eq("status", "pending");
 
   return (
-    <div className="flex min-h-dvh flex-col">
-      <AppHeader
-        home="/admin"
-        name={profile.full_name || "Hitesh"}
-        badge="Administrator"
-        links={adminLinks(pending ?? 0)}
-      />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
-        <CredentialsProvider>{children}</CredentialsProvider>
-        <CardLive />
-      </main>
-    </div>
+    <AdminShell name={profile.full_name || "Hitesh"} pending={pending ?? 0}>
+      <CredentialsProvider>{children}</CredentialsProvider>
+      <CardLive />
+    </AdminShell>
   );
 }

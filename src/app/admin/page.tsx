@@ -64,9 +64,7 @@ export default async function AdminOverviewPage() {
   return (
     <div className="space-y-10">
       <PageHeader
-        eyebrow="Administrator"
         title={`Good to see you, ${profile.full_name.split(" ")[0] || "Hitesh"}`}
-        description="A live overview of your students, content and progress."
         actions={
           pendingCount > 0 ? (
             <Link href="/admin/applications" className="btn btn-gold">

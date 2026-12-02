@@ -4,11 +4,9 @@ import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { EmptyState, PageHeader } from "@/components/ui";
-import { SubmitButton } from "@/components/form-bits";
-import { formatBytes, formatDate } from "@/lib/format";
 import type { Paper, PaperStat, Subject } from "@/lib/types";
-import { deletePaper, setPaperKind } from "../actions";
-import { PaperUploader, RenamePaperForm, ReplaceFileButton } from "./paper-tools";
+import { PaperUploader } from "./paper-tools";
+import { AdminPaperCard } from "./paper-card";
 
 export const metadata: Metadata = { title: "Manage PDFs" };
 
@@ -37,71 +35,20 @@ export default async function AdminSubjectPage({ params }: { params: Promise<{ i
 
   return (
     <div className="space-y-8">
-      <Link href="/admin/subjects" className="text-sm font-medium text-ink-600 hover:text-ink-900">
+      <Link href="/admin/subjects" className="inline-flex min-h-11 items-center text-sm font-medium text-ink-600 hover:text-ink-900">
         ← All subjects
       </Link>
-      <PageHeader eyebrow="Subject" title={subject.name} description={subject.description || undefined} />
+      <PageHeader title={subject.name} description={subject.description || undefined} />
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
         <div className="order-2 lg:order-1">
           {papers.length === 0 ? (
             <EmptyState title="No PDFs in this subject yet">Upload the first paper using the form.</EmptyState>
           ) : (
             <ul className="space-y-3">
-              {papers.map((p) => {
-                const s = stats.get(p.id);
-                return (
-                  <li key={p.id} className="card p-5">
-                    <div className="flex items-start gap-4">
-                      <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-red-50 text-[11px] font-bold text-red-700 ring-1 ring-red-100">
-                        PDF
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="font-semibold">
-                          {p.title}{" "}
-                          <span
-                            className={`ml-1 rounded-full px-2 py-0.5 align-middle text-[11px] font-semibold ring-1 ${
-                              p.kind === "study_material" ? "bg-sky-50 text-sky-800 ring-sky-200" : "bg-ink-100 text-ink-700 ring-ink-200"
-                            }`}
-                          >
-                            {p.kind === "study_material" ? "Study material" : "Question paper"}
-                          </span>
-                        </p>
-                        <p className="truncate text-xs text-ink-500">
-                          {p.file_name} · {formatBytes(p.file_size)} · updated {formatDate(p.updated_at)}
-                        </p>
-                        <p className="mt-1 text-xs text-ink-600">
-                          {s?.viewed_count ?? 0} viewed · {s?.completed_count ?? 0} completed
-                        </p>
-                      </div>
-                    </div>
-                    <div className="mt-4 flex flex-wrap gap-2">
-                      <a href={`/papers/${p.id}/open`} target="_blank" rel="noopener noreferrer" className="btn btn-outline btn-sm">
-                        Preview
-                      </a>
-                      <RenamePaperForm id={p.id} title={p.title} />
-                      <ReplaceFileButton paperId={p.id} subjectId={subject.id} />
-                      <form action={setPaperKind}>
-                        <input type="hidden" name="id" value={p.id} />
-                        <input type="hidden" name="kind" value={p.kind === "study_material" ? "question_paper" : "study_material"} />
-                        <SubmitButton className="btn btn-outline btn-sm" pendingText="Saving…">
-                          {p.kind === "study_material" ? "Mark as question paper" : "Mark as study material"}
-                        </SubmitButton>
-                      </form>
-                      <form action={deletePaper}>
-                        <input type="hidden" name="id" value={p.id} />
-                        <SubmitButton
-                          className="btn btn-danger btn-sm"
-                          pendingText="Deleting…"
-                          confirmMessage={`Delete “${p.title}”? The PDF and all student progress on it will be removed. This cannot be undone.`}
-                        >
-                          Delete
-                        </SubmitButton>
-                      </form>
-                    </div>
-                  </li>
-                );
-              })}
+              {papers.map((p) => (
+                <AdminPaperCard key={p.id} paper={p} viewed={stats.get(p.id)?.viewed_count ?? 0} completed={stats.get(p.id)?.completed_count ?? 0} />
+              ))}
             </ul>
           )}
         </div>

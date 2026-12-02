@@ -101,7 +101,6 @@ export default async function AdminAccoladesPage() {
   return (
     <div className="space-y-10">
       <PageHeader
-        eyebrow="Administrator"
         title="Accolades"
         description={`${defs.filter((d) => !d.secret).length} accolades awarded automatically from students' real progress. Permanent ones are kept forever; dynamic ones come and go with current performance.`}
         actions={<EngineButtons initialized={!!engine.initialized_at} />}
@@ -116,6 +115,25 @@ export default async function AdminAccoladesPage() {
         </p>
       )}
 
+      <nav aria-label="On this page" className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0">
+        <ul className="flex w-max gap-2 py-1">
+          {[
+            ["gem", "Hidden Gem"],
+            ["cards", "Card classes"],
+            ["deadlines", "Deadlines"],
+            ["rarity", "Rarity and tags"],
+            ["all", "All accolades"],
+            ["history", "History"],
+          ].map(([id, label]) => (
+            <li key={id}>
+              <a href={`#${id}`} className="flex min-h-11 items-center rounded-full bg-white px-4 text-sm font-medium whitespace-nowrap text-ink-700 ring-1 ring-ink-300 ring-inset hover:ring-gold-600">
+                {label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
       <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Accolades switched on" value={`${defs.filter((d) => d.is_enabled).length} / ${defs.length}`} accent />
         <StatCard label="Currently held (all students)" value={totalHeld} />
@@ -123,7 +141,7 @@ export default async function AdminAccoladesPage() {
         <StatCard label="Last automatic check" value={engine.last_run_at ? formatWhen(engine.last_run_at).split(",").slice(0, 2).join(",") : "—"} />
       </section>
 
-      <section className="grid gap-6 lg:grid-cols-[1fr_1fr]">
+      <section id="gem" className="grid scroll-mt-6 grid-cols-1 gap-6 lg:grid-cols-2">
         <div className="card space-y-4 p-6">
           <div className="flex items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element -- local SVG artwork */}
@@ -161,7 +179,7 @@ export default async function AdminAccoladesPage() {
         </div>
       </section>
 
-      <section className="card space-y-4 p-6">
+      <section id="cards" className="card scroll-mt-6 space-y-4 p-6">
         <div>
           <h2 className="font-display text-xl font-semibold">Identity card classes</h2>
           <p className="text-sm text-ink-600">
@@ -176,7 +194,7 @@ export default async function AdminAccoladesPage() {
         )}
       </section>
 
-      <section className="space-y-4">
+      <section id="deadlines" className="scroll-mt-6 space-y-4">
         <div>
           <h2 className="font-display text-xl font-semibold">Subject mastery deadlines</h2>
           <p className="text-sm text-ink-600">
@@ -187,7 +205,7 @@ export default async function AdminAccoladesPage() {
         {deadlineRows.length === 0 ? (
           <EmptyState title="Deadlines not set up">Run <code>supabase/accolades-3.sql</code> in Supabase to add this term&apos;s deadlines.</EmptyState>
         ) : (
-          <ul className="grid gap-3 lg:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             {defs.filter((x) => x.category === MASTERY_CATEGORY).map(({ id }) => {
               const d = deadlineRows.find((r) => r.accolade_id === id);
               const def = defs.find((x) => x.id === id);
@@ -256,7 +274,7 @@ export default async function AdminAccoladesPage() {
         </section>
       )}
 
-      <section className="card space-y-5 p-6">
+      <section id="rarity" className="card scroll-mt-6 space-y-5 p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="font-display text-xl font-semibold">Rarity &amp; classification</h2>
@@ -342,12 +360,12 @@ export default async function AdminAccoladesPage() {
         )}
       </section>
 
-      <section className="space-y-4">
+      <section id="all" className="scroll-mt-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-display text-xl font-semibold">All accolades</h2>
           <Link href="/admin/accolades/audit" className="btn btn-outline btn-sm">Backfill audit report</Link>
         </div>
-        <ul className="grid gap-3 lg:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {defs.map((d) => {
             const isSubject = d.category === MASTERY_CATEGORY;
             const r = rarityOf(cls, d.id);
@@ -362,7 +380,7 @@ export default async function AdminAccoladesPage() {
             const owners = rarityHolders(d);
             const history = rarityHistory.filter((h) => h.accolade_id === d.id).slice(0, 12);
             return (
-              <li key={d.id} className={`card flex gap-4 p-4 ${d.is_enabled ? "" : "opacity-60"}`}>
+              <li key={d.id} className={`card flex min-w-0 flex-wrap gap-4 p-4 sm:flex-nowrap ${d.is_enabled ? "" : "opacity-60"}`}>
                 <span className="shrink-0 pt-1">
                   <RarityMedal src={d.artwork} alt={d.name} size={64} rarity={r.rarity} dim={!d.is_enabled} />
                 </span>
@@ -441,7 +459,7 @@ export default async function AdminAccoladesPage() {
                     </form>
                   )}
                 </div>
-                <form action={setAccoladeEnabled} className="shrink-0">
+                <form action={setAccoladeEnabled} className="w-full shrink-0 sm:w-auto [&_button]:w-full">
                   <input type="hidden" name="id" value={d.id} />
                   <input type="hidden" name="enabled" value={d.is_enabled ? "false" : "true"} />
                   <SubmitButton
@@ -458,7 +476,7 @@ export default async function AdminAccoladesPage() {
         </ul>
       </section>
 
-      <section className="space-y-4">
+      <section id="history" className="scroll-mt-6 space-y-4">
         <h2 className="font-display text-xl font-semibold">Award &amp; revocation history</h2>
         {(events ?? []).length === 0 ? (
           <EmptyState title="No history yet">Awards appear here once accolades are initialised.</EmptyState>

@@ -37,18 +37,17 @@ export default async function ApplicationsPage({
   return (
     <div className="space-y-8">
       <PageHeader
-        eyebrow="Admissions"
         title="Applications"
         description="Approve to create a student account. You'll get a temporary password to send them privately. Reject to decline."
       />
 
-      <div className="inline-flex rounded-xl border border-ink-200 bg-white p-1">
+      <div className="flex gap-1 rounded-xl border border-ink-200 bg-paper-dark p-1 sm:inline-flex">
         {TABS.map((t) => (
           <Link
             key={t.key}
             href={`/admin/applications?status=${t.key}`}
-            className={`rounded-lg px-4 py-1.5 text-sm font-medium ${
-              status === t.key ? "bg-gold-500 text-[#14120a]" : "text-ink-600 hover:text-ink-900"
+            className={`flex min-h-11 flex-1 items-center justify-center rounded-lg px-5 text-sm font-semibold ${
+              status === t.key ? "bg-ink-200 text-gold-700" : "text-ink-600 hover:text-ink-900"
             }`}
           >
             {t.label}
@@ -61,12 +60,12 @@ export default async function ApplicationsPage({
           {status === "pending" ? "New applications from the Apply page will appear here." : null}
         </EmptyState>
       ) : (
-        <ul className="card divide-y divide-ink-100">
+        <ul className="grid grid-cols-1 gap-4">
           {applications.map((a) => (
-            <li key={a.id} className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
+            <li key={a.id} className="card flex min-w-0 flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
-                <p className="font-semibold">{a.full_name}</p>
-                <p className="truncate text-sm text-ink-600">{a.email}</p>
+                <p className="text-lg font-semibold wrap-anywhere">{a.full_name}</p>
+                <p className="text-sm text-ink-600 wrap-anywhere">{a.email}</p>
                 <p className="mt-1 text-xs text-ink-500">
                   Applied {formatDate(a.created_at)}
                   {a.reviewed_at && ` · Reviewed ${formatDate(a.reviewed_at)}`}

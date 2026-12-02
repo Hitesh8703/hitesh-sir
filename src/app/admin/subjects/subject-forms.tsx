@@ -5,7 +5,7 @@ import { createSubject, updateSubject } from "./actions";
 import { FormAlert, SubmitButton } from "@/components/form-bits";
 import type { ActionState } from "@/lib/types";
 
-export function NewSubjectForm() {
+export function NewSubjectForm({ startOpen }: { startOpen: boolean }) {
   const [state, formAction] = useActionState(createSubject, null);
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -14,8 +14,9 @@ export function NewSubjectForm() {
   }, [state]);
 
   return (
-    <form ref={formRef} action={formAction} className="card space-y-4 p-5">
-      <p className="font-display text-lg font-semibold">Add a subject</p>
+    <details className="card p-5" open={startOpen}>
+      <summary className="cursor-pointer font-display text-lg font-semibold">Add a subject</summary>
+    <form ref={formRef} action={formAction} className="mt-4 space-y-4">
       <div>
         <label htmlFor="new-name" className="label">
           Subject name
@@ -33,6 +34,7 @@ export function NewSubjectForm() {
         Add subject
       </SubmitButton>
     </form>
+    </details>
   );
 }
 
@@ -54,13 +56,13 @@ export function EditSubjectForm({
 
   if (!open)
     return (
-      <button type="button" className="btn btn-outline btn-sm" onClick={() => setOpen(true)}>
+      <button type="button" className="btn btn-outline min-h-11 w-full" onClick={() => setOpen(true)}>
         Edit
       </button>
     );
 
   return (
-    <form action={formAction} className="mt-3 w-full space-y-3">
+    <form action={formAction} className="col-span-2 space-y-3">
       <input type="hidden" name="id" value={id} />
       <input name="name" defaultValue={name} required maxLength={120} className="input" aria-label="Subject name" />
       <textarea name="description" defaultValue={description} maxLength={500} rows={2} className="input" aria-label="Description" />

@@ -4,7 +4,7 @@ import { useActionState, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { createPaper, renamePaper, replacePaperFile } from "../actions";
-import { FormAlert, SubmitButton } from "@/components/form-bits";
+import { ConfirmDialog, FormAlert, SubmitButton } from "@/components/form-bits";
 import type { ActionState } from "@/lib/types";
 
 const MAX_BYTES = 50 * 1024 * 1024;
@@ -130,17 +130,21 @@ export function PaperUploader({ subjectId }: { subjectId: string }) {
 
 export function ReplaceFileButton({ paperId, subjectId }: { paperId: string; subjectId: string }) {
   const router = useRouter();
+  const [chosen, setChosen] = useState<File | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [state, setState] = useState<ActionState>(null);
 
-  async function onChange(e: React.ChangeEvent<HTMLInputElement>) {
+  function onChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     e.target.value = "";
     const problem = checkFile(file);
     if (problem || !file) return setState({ error: problem ?? "Please choose a PDF file." });
-    if (!window.confirm(`Replace the current PDF with “${file.name}”?`)) return;
+    setChosen(file);
+  }
 
+  async function replace(file: File) {
+    setChosen(null);
     setBusy(true);
     setState(null);
     const { supabase, path, error } = await uploadToStorage(subjectId, file);
@@ -161,6 +165,7 @@ export function ReplaceFileButton({ paperId, subjectId }: { paperId: string; sub
       <button type="button" disabled={busy} onClick={() => inputRef.current?.click()} className="btn btn-outline btn-sm">
         {busy ? "Replacing…" : "Replace PDF"}
       </button>
+      {chosen && <ConfirmDialog message={`Replace the current PDF with “${chosen.name}”? Student progress is kept.`} label="Replace" onCancel={() => setChosen(null)} onConfirm={() => replace(chosen)} />}
       {state && (
         <div className="basis-full">
           <FormAlert state={state} />

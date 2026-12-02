@@ -48,7 +48,6 @@ export default async function SemestersPage() {
   return (
     <div className="space-y-10">
       <PageHeader
-        eyebrow="Accolades"
         title="Semesters"
         description={`"Every subject" accolades use the subjects of each student's own semester. Earned permanent accolades are never taken back when subjects change.`}
       />
@@ -59,8 +58,8 @@ export default async function SemestersPage() {
         </p>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
-        <ul className="order-2 space-y-4 lg:order-1">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
+        <ul className="space-y-4">
           {termList.map((t) => {
             const chosen = (termSubjects.data ?? []).filter((r) => r.term_id === t.id).map((r) => r.subject_id as string);
             const cohort = (enrollments.data ?? []).filter((e) => e.term_id === t.id).map((e) => e.student_id as string);
@@ -129,7 +128,7 @@ export default async function SemestersPage() {
             );
           })}
         </ul>
-        <div className="order-1 lg:order-2">
+        <div>
           <NewTermForm terms={termList.map((t) => ({ id: t.id, name: t.name }))} currentId={current?.id ?? null} />
         </div>
       </div>

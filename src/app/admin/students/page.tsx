@@ -45,12 +45,11 @@ export default async function StudentsPage({
   return (
     <div className="space-y-8">
       <PageHeader
-        eyebrow="People"
         title="Students"
         description={`${all.filter((s) => s.status === "active").length} active · ${all.filter((s) => s.status === "suspended").length} suspended`}
         actions={
           <form className="flex gap-2" action="/admin/students">
-            <input name="q" defaultValue={q} placeholder="Search name or email" className="input sm:w-64" aria-label="Search students" />
+            <input name="q" defaultValue={q} placeholder="Search name or email" className="input min-w-0 flex-1 sm:w-64" aria-label="Search students" />
             <button className="btn btn-outline" type="submit">
               Search
             </button>
@@ -63,14 +62,14 @@ export default async function StudentsPage({
           {query ? null : "Approve an application to create the first student account."}
         </EmptyState>
       ) : (
-        <ul className="card divide-y divide-ink-100">
+        <ul className="grid grid-cols-1 gap-4">
           {students.map((s) => {
             const t = totals.get(s.id) ?? { viewed: 0, completed: 0 };
             const rate = percent(t.completed, papers);
             return (
-              <li key={s.id} className="flex flex-col gap-4 p-5 lg:flex-row lg:items-center lg:justify-between">
+              <li key={s.id} className="card flex min-w-0 flex-col gap-4 p-5 lg:flex-row lg:items-center lg:justify-between">
                 <div className="min-w-0 lg:w-1/3">
-                  <p className="flex flex-wrap items-center gap-2 font-semibold">
+                  <p className="flex flex-wrap items-center gap-2 text-lg font-semibold wrap-anywhere">
                     {s.full_name || "Unnamed"}
                     {s.status === "suspended" && (
                       <span className="rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700 ring-1 ring-red-200">Suspended</span>
@@ -79,7 +78,7 @@ export default async function StudentsPage({
                       <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-amber-200">Awaiting first login</span>
                     )}
                   </p>
-                  <p className="truncate text-sm text-ink-600">{s.email}</p>
+                  <p className="text-sm text-ink-600 wrap-anywhere">{s.email}</p>
                   <p className="text-xs text-ink-500">Joined {formatDate(s.created_at)}</p>
                 </div>
                 <div className="lg:w-1/4">

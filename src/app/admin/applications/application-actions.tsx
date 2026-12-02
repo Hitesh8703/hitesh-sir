@@ -18,7 +18,7 @@ export function ApplicationActions({ id, name }: { id: string; name: string }) {
 
   return (
     <div className="flex flex-col gap-2 sm:items-end">
-      <div className="flex gap-2">
+      <div className="grid grid-cols-2 gap-2.5 [&_button]:w-full">
         <form action={reject}>
           <input type="hidden" name="id" value={id} />
           <SubmitButton className="btn btn-danger btn-sm" pendingText="Rejecting…" confirmMessage={`Reject the application from ${name}?`}>
