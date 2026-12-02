@@ -6,7 +6,7 @@ import { RarityMedal, RarityPill, TypeAndTags } from "@/components/rarity-medal"
 import { reportInteraction } from "@/app/(student)/accolade-actions";
 
 /** Tells the server (with its signed one-time token) that the student really opened this. */
-function report(token: string | undefined) {
+export function reportOpened(token: string | undefined) {
   if (!token) return;
   reportInteraction(token)
     .then((r) => {
@@ -21,14 +21,9 @@ export function VisitBeacon({ token, target }: { token?: string; target: string 
   useEffect(() => {
     if (!token || sent.current === target) return;
     sent.current = target;
-    report(token);
+    reportOpened(token);
   }, [token, target]);
   return null;
-}
-
-/** "Closes 7 Dec, 12:00 pm" in India time. */
-function shortWhen(iso: string) {
-  return new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 }
 
 /** "3 days 4 hours left" (time left until the deadline). */
@@ -73,16 +68,16 @@ export function AccoladeDialog({
         if (e.target === ref.current) onClose(); // click on the backdrop
       }}
       aria-labelledby="accolade-title"
-      className="m-auto w-[min(92vw,30rem)] rounded-3xl border-0 bg-white p-0 text-ink-900 shadow-2xl backdrop:bg-black/75 backdrop:backdrop-blur-sm"
+      className="m-0 mx-auto mt-auto w-full max-w-full rounded-t-3xl border border-b-0 border-ink-300 bg-white p-0 text-ink-900 shadow-2xl backdrop:bg-black/75 sm:m-auto sm:w-[30rem] sm:rounded-3xl sm:border-b"
     >
       {card && (
-        <div className="max-h-[85dvh] overflow-y-auto">
+        <div className="max-h-[88dvh] overflow-y-auto pb-[env(safe-area-inset-bottom)]">
           <div className="relative flex flex-col items-center bg-gradient-to-b from-[#22334c] to-[#162234] px-6 pt-8 pb-6 text-center text-ink-900">
             <button
               type="button"
               onClick={onClose}
               autoFocus
-              className="absolute top-3 right-3 grid size-9 place-items-center rounded-full bg-ink-200 text-lg hover:bg-ink-300"
+              className="absolute top-3 right-3 grid size-11 place-items-center rounded-full bg-ink-200 text-lg hover:bg-ink-300"
               aria-label="Close"
             >
               ×
@@ -181,7 +176,7 @@ export function AccoladeDialog({
                   </div>
                 )}
                 {card.retroactive && (
-                  <div className="col-span-2 rounded-xl bg-paper p-3 text-xs text-ink-600">
+                  <div className="col-span-2 rounded-xl bg-paper-dark p-3 text-xs text-ink-600">
                     Awarded retroactively for work done before accolades existed.
                     {card.achievedAt
                       ? ` Recorded completion times show it was actually achieved on ${formatWhen(card.achievedAt)}.`
@@ -220,7 +215,7 @@ export function AccoladeStrip({
               type="button"
               onClick={() => {
                 setOpen(c);
-                report(tokens?.[c.id]);
+                reportOpened(tokens?.[c.id]);
               }}
               title={c.name}
               aria-label={`${c.name} – view details`}
@@ -233,87 +228,5 @@ export function AccoladeStrip({
       </ul>
       <AccoladeDialog card={open} studentName={studentName} onClose={() => setOpen(null)} />
     </>
-  );
-}
-
-/** Full collection grid: held, previously earned, and locked sections. */
-export function AccoladeCollection({
-  cards,
-  studentName,
-  tokens,
-}: {
-  cards: AccoladeCard[];
-  studentName: string;
-  tokens?: Record<string, string>;
-}) {
-  const [open, setOpen] = useState<AccoladeCard | null>(null);
-  const held = cards.filter((c) => c.held);
-  const before = cards.filter((c) => !c.held && c.everEarned);
-  const locked = cards.filter((c) => !c.everEarned && !c.closed);
-  const closed = cards.filter((c) => !c.everEarned && c.closed);
-
-  const grid = (list: AccoladeCard[], state: "held" | "before" | "locked" | "closed") => (
-    <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
-      {list.map((c) => (
-        <li key={c.id}>
-          <button
-            type="button"
-            onClick={() => {
-              setOpen(c);
-              report(tokens?.[c.id]);
-            }}
-            className="group flex h-full w-full flex-col items-center gap-2 rounded-2xl border border-ink-200 bg-white p-3 text-center transition hover:-translate-y-0.5 hover:border-gold-400 focus-visible:outline-2 focus-visible:outline-gold-500"
-          >
-            <span className="transition group-hover:scale-105">
-              <AccoladeArt card={c} size={72} dim={state === "locked" || state === "closed"} />
-            </span>
-            <span className={`text-xs font-semibold leading-tight ${state === "locked" || state === "closed" ? "text-ink-400" : ""}`}>{c.name}</span>
-            {(state === "held" || state === "before") && <RarityPill rarity={c.rarity} className="acc-pill-sm" />}
-            {state === "before" && <span className="text-[10px] font-medium text-amber-700">Not currently held</span>}
-            {state === "locked" && c.deadline && (
-              <span className="rounded-full bg-gold-200/50 px-2 py-0.5 text-[10px] font-semibold text-gold-700">
-                {c.progress ? `${c.progress.done}/${c.progress.total} · ` : ""}closes {shortWhen(c.deadline)}
-              </span>
-            )}
-            {state === "closed" && <span className="text-[10px] font-semibold text-red-700">Opportunity closed</span>}
-          </button>
-        </li>
-      ))}
-    </ul>
-  );
-
-  return (
-    <div className="space-y-8">
-      <section className="space-y-3">
-        <h2 className="font-display text-xl font-semibold">
-          Currently held <span className="text-base font-normal text-ink-500">({held.length})</span>
-        </h2>
-        {held.length ? grid(held, "held") : <p className="text-sm text-ink-600">No accolades held right now.</p>}
-      </section>
-      {before.length > 0 && (
-        <section className="space-y-3">
-          <h2 className="font-display text-xl font-semibold">
-            Previously earned <span className="text-base font-normal text-ink-500">({before.length})</span>
-          </h2>
-          {grid(before, "before")}
-        </section>
-      )}
-      <section className="space-y-3">
-        <h2 className="font-display text-xl font-semibold">
-          Locked <span className="text-base font-normal text-ink-500">({locked.length})</span>
-        </h2>
-        {locked.length ? grid(locked, "locked") : <p className="text-sm text-ink-600">Every accolade unlocked. Legendary.</p>}
-      </section>
-      {closed.length > 0 && (
-        <section className="space-y-3">
-          <h2 className="font-display text-xl font-semibold">
-            Closed <span className="text-base font-normal text-ink-500">({closed.length})</span>
-          </h2>
-          <p className="text-sm text-ink-600">The subject&apos;s examination deadline has passed, so these can no longer be earned this term.</p>
-          {grid(closed, "closed")}
-        </section>
-      )}
-      <AccoladeDialog card={open} studentName={studentName} onClose={() => setOpen(null)} />
-    </div>
   );
 }

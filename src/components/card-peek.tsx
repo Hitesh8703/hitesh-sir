@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { StudentCard, type StudentCardData } from "@/components/student-card";
 
 /** "View Card": opens that student's full identity card over the page (view only). */
-export function CardPeek({ data, label = "View Card" }: { data: StudentCardData; label?: string }) {
+export function CardPeek({ data, label = "View Card", className }: { data: StudentCardData; label?: string; className?: string }) {
   const [open, setOpen] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
 
@@ -20,7 +20,7 @@ export function CardPeek({ data, label = "View Card" }: { data: StudentCardData;
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="min-h-8 rounded-full px-3 py-1 text-xs font-semibold text-ink-800 ring-1 ring-ink-300 transition hover:bg-ink-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500"
+        className={className ?? "min-h-9 rounded-full px-3 py-1 text-xs font-semibold text-ink-800 ring-1 ring-ink-300 transition hover:bg-ink-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500"}
         aria-label={`View ${data.name}'s identity card`}
       >
         {label}
