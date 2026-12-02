@@ -56,8 +56,11 @@ export function AccoladeDialog({
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
-    if (card && !d.open) d.showModal();
-    if (!card && d.open) d.close();
+    // The tap is answered first (the pressed state shows); the panel opens right after it.
+    const t = setTimeout(() => {
+      if (card && !d.open) d.showModal();
+    });
+    return () => clearTimeout(t);
   }, [card]);
 
   return (
@@ -226,7 +229,7 @@ export function AccoladeStrip({
           </li>
         ))}
       </ul>
-      <AccoladeDialog card={open} studentName={studentName} onClose={() => setOpen(null)} />
+      {open && <AccoladeDialog card={open} studentName={studentName} onClose={() => setOpen(null)} />}
     </>
   );
 }

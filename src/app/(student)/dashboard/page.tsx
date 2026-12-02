@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import Link from "next/link";
 import { requireStudent } from "@/lib/auth";
 import { EmptyState, ProgressBar } from "@/components/ui";
@@ -9,8 +10,8 @@ import { loadLeaderboards } from "@/lib/leaderboard";
 import { loadAccoladeBoard } from "@/lib/accolades/display";
 import { loadCards } from "@/lib/cards/server";
 import { loadActivity, loadAnnouncements, type Activity } from "@/lib/activity";
-import { EvolutionGate } from "@/components/card-showcase";
-import { CardChip } from "@/components/student-card";
+import { EvolutionGate } from "@/components/evolution-gate";
+import { CardChip } from "@/components/card-chip";
 import { AccoladeArt } from "@/components/accolades";
 import { RarityPill } from "@/components/rarity-medal";
 
@@ -44,45 +45,29 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const { user, profile } = await requireStudent();
   const { q = "" } = await searchParams;
   const query = q.trim().toLowerCase();
-  const [{ subjects, allPapers, summary }, boards, board, activity, announcements] = await Promise.all([
-    loadStudentData(user.id),
-    loadLeaderboards(),
-    loadAccoladeBoard(),
-    loadActivity(user.id),
-    loadAnnouncements(),
-  ]);
+  // The student's own essentials first; class-wide sections follow as they are ready.
+  void loadCards();
+  const { subjects, allPapers, summary } = await loadStudentData(user.id);
   const classmates = Math.max(0, summary.students - 1);
-  const { cards } = await loadCards(board);
-  const card = cards[user.id];
   const results = query ? allPapers.filter((p) => p.title.toLowerCase().includes(query) || p.subject_name.toLowerCase().includes(query)) : [];
   const continueWith = allPapers.filter((p) => p.status === "in_progress").slice(0, 3);
   const rate = percent(summary.completed, summary.total);
-  const rank = boards.semester?.rows.findIndex((r) => r.id === user.id) ?? -1;
-  const earned = (board.cards[user.id] ?? [])
-    .filter((c) => c.everEarned)
-    .sort((a, b) => (b.lastEarnedAt ?? "").localeCompare(a.lastEarnedAt ?? ""))
-    .slice(0, 3);
   const doneOf = (kind: string) => allPapers.filter((p) => p.kind === kind && p.status === "completed").length;
-
-  const standing = [
-    { label: "Semester rank", value: rank >= 0 ? `#${rank + 1}` : "–", hint: rank >= 0 ? `of ${boards.semester!.rows.length} students` : "Not taking part" },
-    { label: "Accolades", value: card?.distinct ?? 0, hint: "different types earned" },
-    { label: "Question papers", value: doneOf("question_paper"), hint: "completed" },
-    { label: "Study materials", value: doneOf("study_material"), hint: "completed" },
-    { label: "In progress", value: summary.inProgress, hint: "opened, not finished" },
-  ];
 
   return (
     <div className="space-y-9">
-      {card && <EvolutionGate data={card} seenClass={card.seenClass} />}
+      <Suspense>
+        <Evolution userId={user.id} />
+      </Suspense>
 
       <header className="card flex flex-wrap items-center justify-between gap-x-6 gap-y-5 p-5 sm:p-7">
         <div className="min-w-0">
           <p className="text-ink-600">{greeting()},</p>
           <h1 className="font-display text-3xl font-semibold tracking-tight wrap-anywhere sm:text-4xl">{profile.full_name || "Student"}</h1>
           <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-ink-600">
-            {boards.semester && <span>{boards.semester.term.name}</span>}
-            {card && <CardChip cls={card.cls} />}
+            <Suspense fallback={<span className="h-5">&nbsp;</span>}>
+              <Badge userId={user.id} />
+            </Suspense>
           </div>
         </div>
         <Link href="/profile" className="btn btn-outline w-full sm:w-auto">
@@ -119,35 +104,13 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         </section>
       ) : (
         <>
-          {announcements.length > 0 && (
-            <section>
-              <SectionHead title="Announcements" />
-              <ul className="space-y-3">
-                {announcements.map((a) => (
-                  <li key={a.id} className={`card p-5 ${a.pinned ? "border-gold-600/60!" : ""}`}>
-                    <h3 className="text-lg font-semibold wrap-anywhere">{a.title}</h3>
-                    {a.body && <p className="mt-1 whitespace-pre-line text-ink-700 wrap-anywhere">{a.body}</p>}
-                    <p className="mt-2 text-xs text-ink-500">{when(a.created_at)}</p>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
+          <Suspense>
+            <Announcements />
+          </Suspense>
 
-          <section aria-labelledby="standing">
-            <h2 id="standing" className="mb-4 font-display text-xl font-semibold">
-              Academic standing
-            </h2>
-            <dl className="card grid grid-cols-2 overflow-hidden sm:grid-cols-3 lg:grid-cols-5">
-              {standing.map((s, i) => (
-                <div key={s.label} className={`-mt-px -ml-px border-t border-l border-ink-200 p-4 sm:p-5 ${i === 0 ? "col-span-2 sm:col-span-1" : ""}`}>
-                  <dt className="text-sm text-ink-600">{s.label}</dt>
-                  <dd className={`mt-1 font-display text-3xl font-semibold ${i === 0 ? "text-gold-700" : ""}`}>{s.value}</dd>
-                  <dd className="text-xs text-ink-500">{s.hint}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
+          <Suspense fallback={<Block className="h-72 sm:h-56" />}>
+            <Standing userId={user.id} papers={doneOf("question_paper")} materials={doneOf("study_material")} inProgress={summary.inProgress} />
+          </Suspense>
 
           <div className="grid grid-cols-1 gap-9 lg:grid-cols-[1.25fr_1fr] lg:gap-6">
             <section className="min-w-0">
@@ -186,22 +149,9 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             <section className="min-w-0">
               <SectionHead title="Recent achievements" href="/accolades" link="All achievements" />
               <div className="card p-3 sm:p-4">
-                {earned.length === 0 ? (
-                  <p className="p-3 text-ink-600">No accolades yet. Complete your first question paper to begin.</p>
-                ) : (
-                  <ul className="divide-y divide-ink-200">
-                    {earned.map((c) => (
-                      <li key={c.id} className="flex items-center gap-4 px-2 py-4">
-                        <AccoladeArt card={c} size={60} />
-                        <div className="min-w-0">
-                          <p className="font-semibold">{c.name}</p>
-                          <p className="mt-0.5 mb-1.5 text-xs text-ink-500">{c.lastEarnedAt && when(c.lastEarnedAt)}</p>
-                          <RarityPill rarity={c.rarity} className="acc-pill-sm" />
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                )}
+                <Suspense fallback={<div className="h-64 animate-pulse rounded-xl bg-ink-100" />}>
+                  <Earned userId={user.id} />
+                </Suspense>
               </div>
             </section>
           </div>
@@ -220,6 +170,115 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           <section>
             <SectionHead title="Recent activity" />
             <div className="card p-5 sm:p-6">
+              <Suspense fallback={<div className="h-64 animate-pulse rounded-xl bg-ink-100" />}>
+                <RecentActivity userId={user.id} />
+              </Suspense>
+            </div>
+          </section>
+        </>
+      )}
+    </div>
+  );
+}
+
+function Block({ className }: { className: string }) {
+  return <div className={`card animate-pulse ${className}`} role="status" aria-label="Loading" />;
+}
+
+async function Evolution({ userId }: { userId: string }) {
+  const card = (await loadCards()).cards[userId];
+  return card ? <EvolutionGate data={card} seenClass={card.seenClass} pending={card.evolved} /> : null;
+}
+
+async function Badge({ userId }: { userId: string }) {
+  const [boards, { cards }] = await Promise.all([loadLeaderboards(), loadCards()]);
+  return (
+    <>
+      {boards.semester && <span>{boards.semester.term.name}</span>}
+      {cards[userId] && <CardChip cls={cards[userId].cls} />}
+    </>
+  );
+}
+
+async function Standing({ userId, papers, materials, inProgress }: { userId: string; papers: number; materials: number; inProgress: number }) {
+  const [boards, { cards }] = await Promise.all([loadLeaderboards(), loadCards()]);
+  const rank = boards.semester?.rows.findIndex((r) => r.id === userId) ?? -1;
+  const standing = [
+    { label: "Semester rank", value: rank >= 0 ? `#${rank + 1}` : "–", hint: rank >= 0 ? `of ${boards.semester!.rows.length} students` : "Not taking part" },
+    { label: "Accolades", value: cards[userId]?.distinct ?? 0, hint: "different types earned" },
+    { label: "Question papers", value: papers, hint: "completed" },
+    { label: "Study materials", value: materials, hint: "completed" },
+    { label: "In progress", value: inProgress, hint: "opened, not finished" },
+  ];
+  return (
+    <section aria-labelledby="standing">
+      <h2 id="standing" className="mb-4 font-display text-xl font-semibold">
+        Academic standing
+      </h2>
+      <dl className="card grid grid-cols-2 overflow-hidden sm:grid-cols-3 lg:grid-cols-5">
+        {standing.map((s, i) => (
+          <div key={s.label} className={`-mt-px -ml-px border-t border-l border-ink-200 p-4 sm:p-5 ${i === 0 ? "col-span-2 sm:col-span-1" : ""}`}>
+            <dt className="text-sm text-ink-600">{s.label}</dt>
+            <dd className={`mt-1 font-display text-3xl font-semibold ${i === 0 ? "text-gold-700" : ""}`}>{s.value}</dd>
+            <dd className="text-xs text-ink-500">{s.hint}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+async function Announcements() {
+  const announcements = await loadAnnouncements();
+  if (announcements.length === 0) return null;
+  return (
+    <section>
+      <SectionHead title="Announcements" />
+      <ul className="space-y-3">
+        {announcements.map((a) => (
+          <li key={a.id} className={`card p-5 ${a.pinned ? "border-gold-600/60!" : ""}`}>
+            <h3 className="text-lg font-semibold wrap-anywhere">{a.title}</h3>
+            {a.body && <p className="mt-1 whitespace-pre-line text-ink-700 wrap-anywhere">{a.body}</p>}
+            <p className="mt-2 text-xs text-ink-500">{when(a.created_at)}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+async function Earned({ userId }: { userId: string }) {
+  const board = await loadAccoladeBoard();
+  const earned = (board.cards[userId] ?? [])
+    .filter((c) => c.everEarned)
+    .sort((a, b) => (b.lastEarnedAt ?? "").localeCompare(a.lastEarnedAt ?? ""))
+    .slice(0, 3);
+  return (
+    <>
+                {earned.length === 0 ? (
+                  <p className="p-3 text-ink-600">No accolades yet. Complete your first question paper to begin.</p>
+                ) : (
+                  <ul className="divide-y divide-ink-200">
+                    {earned.map((c) => (
+                      <li key={c.id} className="flex items-center gap-4 px-2 py-4">
+                        <AccoladeArt card={c} size={60} />
+                        <div className="min-w-0">
+                          <p className="font-semibold">{c.name}</p>
+                          <p className="mt-0.5 mb-1.5 text-xs text-ink-500">{c.lastEarnedAt && when(c.lastEarnedAt)}</p>
+                          <RarityPill rarity={c.rarity} className="acc-pill-sm" />
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+    </>
+  );
+}
+
+async function RecentActivity({ userId }: { userId: string }) {
+  const activity = await loadActivity(userId);
+  return (
+    <>
               {activity.length === 0 ? (
                 <p className="text-ink-600">Open your first paper and it will appear here.</p>
               ) : (
@@ -237,10 +296,6 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                   ))}
                 </ol>
               )}
-            </div>
-          </section>
-        </>
-      )}
-    </div>
+    </>
   );
 }

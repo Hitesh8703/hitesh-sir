@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Logo } from "@/components/logo";
@@ -33,6 +33,12 @@ function Icon({ d }: { d: string }) {
   );
 }
 
+/** Lights up the tapped section straight away, while its page is still arriving. */
+function Pending() {
+  const { pending } = useLinkStatus();
+  return <span aria-hidden="true" className={`absolute inset-1 -z-10 rounded-xl bg-gold-600/25 transition-opacity duration-150 ${pending ? "opacity-100" : "opacity-0"}`} />;
+}
+
 function Count({ n, className = "" }: { n?: number; className?: string }) {
   if (!n) return null;
   return (
@@ -57,7 +63,7 @@ export function AppShell({ name, home, badge, sections, children }: { name: stri
   const bar = overflow ? sections.slice(0, 4) : sections;
   const rest = overflow ? sections.slice(4) : [];
   const tab = (on: boolean) =>
-    `relative flex h-[66px] w-full flex-col items-center justify-start gap-1 px-0.5 pt-2.5 text-center text-[11px] leading-[1.1] font-medium ${
+    `relative isolate flex h-[66px] w-full active:bg-ink-200/60 flex-col items-center justify-start gap-1 px-0.5 pt-2.5 text-center text-[11px] leading-[1.1] font-medium ${
       on ? "text-gold-700 before:absolute before:top-0 before:h-[3px] before:w-9 before:rounded-b-full before:bg-gold-500" : "text-ink-600"
     }`;
 
@@ -75,10 +81,11 @@ export function AppShell({ name, home, badge, sections, children }: { name: stri
               href={s.href}
               aria-current={active(s) ? "page" : undefined}
               title={collapsed ? s.label : undefined}
-              className={`relative flex min-h-12 items-center gap-3 rounded-xl px-3.5 text-[15px] font-medium transition ${
+              className={`relative isolate flex min-h-12 items-center gap-3 rounded-xl px-3.5 text-[15px] font-medium transition-colors active:bg-ink-200 ${
                 active(s) ? "bg-ink-200 text-gold-700 before:absolute before:inset-y-3 before:left-0 before:w-[3px] before:rounded-full before:bg-gold-500" : "text-ink-600 hover:bg-ink-100 hover:text-ink-900"
               }`}
             >
+              <Pending />
               <Icon d={s.icon} />
               <span className={collapsed ? "sr-only" : "whitespace-nowrap"}>{s.label}</span>
               <Count n={s.count} className={collapsed ? "absolute top-1 right-1" : "ml-auto"} />
@@ -117,6 +124,7 @@ export function AppShell({ name, home, badge, sections, children }: { name: stri
           {bar.map((s) => (
             <li key={s.href}>
               <Link href={s.href} aria-current={active(s) ? "page" : undefined} className={tab(active(s))}>
+                <Pending />
                 <Icon d={s.icon} />
                 {s.label}
                 <Count n={s.count} className="absolute top-1.5 left-1/2 ml-1.5" />

@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { versioned } from "@/lib/class-data";
 import { rankStudents, type RankProgressRow } from "@/lib/ranking";
 
 /*
@@ -46,7 +47,9 @@ async function fetchAll<T>(build: (from: number, to: number) => PromiseLike<{ da
 
 const strip = (rows: ReturnType<typeof rankStudents>): LeaderboardRow[] => rows.map(({ id, name, viewed, completed }) => ({ id, name, viewed, completed }));
 
-async function loadRecent(db: Db, names: Map<string, string>): Promise<RecentCompletion[]> {
+type RecentRow = { student_id: string; completed_at: string; papers: { title: string; subjects: { name: string } | null } | null };
+
+async function loadRecentRows(db: Db): Promise<RecentRow[]> {
   const { data } = await db
     .from("paper_progress")
     .select("student_id, completed_at, papers(title, subjects(name))")
@@ -54,7 +57,11 @@ async function loadRecent(db: Db, names: Map<string, string>): Promise<RecentCom
     .not("completed_at", "is", null)
     .order("completed_at", { ascending: false })
     .limit(40);
-  return ((data ?? []) as unknown as { student_id: string; completed_at: string; papers: { title: string; subjects: { name: string } | null } | null }[])
+  return (data ?? []) as unknown as RecentRow[];
+}
+
+function toRecent(rows: RecentRow[], names: Map<string, string>): RecentCompletion[] {
+  return rows
     .filter((p) => p.papers && names.has(p.student_id))
     .slice(0, 6)
     .map((p) => ({
@@ -87,11 +94,18 @@ function cumulative(activity: Activity[]): RankProgressRow[] {
  * visitor. It uses the server-only secret key, but returns nothing beyond names, counts and
  * recently completed paper titles: no emails or other account details.
  */
-export const loadLeaderboards = cache(async (): Promise<Leaderboards> => {
+export const loadLeaderboards = cache(() => versioned("leaderboards", computeLeaderboards));
+
+async function computeLeaderboards(): Promise<Leaderboards> {
   const db = createAdminClient();
-  // Starts a semester whose date has arrived (the database does it once, safely).
-  await db.rpc("apply_due_semesters");
-  const [{ data: studentRows }, termsRes, { data: subjectRows }, { data: paperRows }] = await Promise.all([
+  const [recentRows, raw, enrolled, standings, { data: studentRows }, termsRes, { data: subjectRows }, { data: paperRows }] = await Promise.all([
+    loadRecentRows(db),
+    fetchAll<Omit<Activity, "updated_at"> & { last_activity: string }>((f, t) =>
+      db.from("term_activity").select("term_id, student_id, paper_id, subject_id, status, last_activity").order("term_id").order("student_id").order("paper_id").range(f, t)),
+    fetchAll<{ term_id: string; student_id: string }>((f, t) =>
+      db.from("term_enrollments").select("term_id, student_id").order("term_id").order("student_id").range(f, t)),
+    fetchAll<{ term_id: string; rank: number; student_id: string | null; student_name: string; viewed: number; completed: number }>((f, t) =>
+      db.from("term_standings").select("term_id, rank, student_id, student_name, viewed, completed").order("term_id").order("rank").range(f, t)),
     db.from("profiles").select("id, full_name").eq("role", "student").eq("status", "active"),
     db.from("academic_terms").select("id, name, description, is_current, starts_at, ends_at, begun_at, finalized_at, closed_at").order("created_at"),
     db.from("term_subjects").select("term_id, subject_id"),
@@ -99,26 +113,11 @@ export const loadLeaderboards = cache(async (): Promise<Leaderboards> => {
   ]);
   const students = ((studentRows ?? []) as { id: string; full_name: string }[]).map((s) => ({ id: s.id, name: s.full_name || "Student" }));
   const names = new Map(students.map((s) => [s.id, s.name]));
-  const recent = await loadRecent(db, names);
+  const recent = toRecent(recentRows, names);
   const papers = (paperRows ?? []) as { id: string; subject_id: string }[];
 
-  if (termsRes.error) {
-    // Before semesters-1.sql: the single leaderboard, exactly as it always was.
-    const progress = await fetchAll<RankProgressRow>((f, t) =>
-      db.from("paper_progress").select("student_id, status, updated_at").order("student_id").order("paper_id").range(f, t));
-    const term = { id: "", name: "Current semester", description: "", is_current: true, starts_at: null, ends_at: null, begun_at: null, finalized_at: null, closed_at: null };
-    return { semester: { term, rows: strip(rankStudents(students, progress)), totalPapers: papers.length, ended: false }, historical: null, next: null, finished: [], recent };
-  }
-
+  if (termsRes.error) throw new Error(termsRes.error.message);
   const terms = termsRes.data as TermInfo[];
-  const [raw, enrolled, standings] = await Promise.all([
-    fetchAll<Omit<Activity, "updated_at"> & { last_activity: string }>((f, t) =>
-      db.from("term_activity").select("term_id, student_id, paper_id, subject_id, status, last_activity").order("term_id").order("student_id").order("paper_id").range(f, t)),
-    fetchAll<{ term_id: string; student_id: string }>((f, t) =>
-      db.from("term_enrollments").select("term_id, student_id").order("term_id").order("student_id").range(f, t)),
-    fetchAll<{ term_id: string; rank: number; student_id: string | null; student_name: string; viewed: number; completed: number }>((f, t) =>
-      db.from("term_standings").select("term_id, rank, student_id, student_name, viewed, completed").order("term_id").order("rank").range(f, t)),
-  ]);
   const activity: Activity[] = raw.map(({ last_activity, ...a }) => ({ ...a, updated_at: last_activity }));
   const subs = (subjectRows ?? []) as { term_id: string; subject_id: string }[];
   const assigned = new Set(subs.map((s) => s.subject_id));
@@ -157,4 +156,4 @@ export const loadLeaderboards = cache(async (): Promise<Leaderboards> => {
       .reverse(),
     recent,
   };
-});
+}

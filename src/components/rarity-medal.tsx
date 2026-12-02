@@ -25,6 +25,7 @@ export function RarityMedal({
       style={{ "--s": `${size}px` } as CSSProperties}
       title={RARITY_STYLE[rarity].label}
     >
+      {size >= 120 && (rarity === "mythical" || rarity === "one_of_a_kind") && <span className="acc-light" aria-hidden="true" />}
       {/* eslint-disable-next-line @next/next/no-img-element -- small local artwork; next/image adds nothing here */}
       <img src={src} alt={alt} width={size} height={size} loading={lazy ? "lazy" : undefined} decoding="async" />
     </span>

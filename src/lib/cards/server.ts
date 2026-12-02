@@ -1,10 +1,11 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
-import type { AccoladeBoard } from "@/lib/accolades/display";
 import { CARD_CLASSES, classFor, formatSerial, type CardClass } from "./art";
 import type { StudentCardData } from "@/components/student-card";
 import { RARITY_RANK } from "@/lib/accolades/types";
 import { loadLeaderboards } from "@/lib/leaderboard";
+import { loadAccoladeBoard } from "@/lib/accolades/display";
+import { versioned } from "@/lib/class-data";
 
 /*
  * Student identity cards — trusted server code only.
@@ -90,23 +91,26 @@ const SEALS = ["completionist", "five-star-student", "hidden-gem"];
 
 export type CardsBundle = {
   installed: boolean;
-  cards: Record<string, StudentCardData & { seenClass: CardClass | null }>;
+  /** `evolved`: the class is above the last one this student has been shown. */
+  cards: Record<string, StudentCardData & { seenClass: CardClass | null; evolved: boolean }>;
 };
 
 /** Everything needed to draw every active student's card (read-only). */
-export async function loadCards(board: AccoladeBoard): Promise<CardsBundle> {
+export const loadCards = () => versioned("cards", computeCards, (b) => b.installed);
+
+async function computeCards(): Promise<CardsBundle> {
   const empty: CardsBundle = { installed: false, cards: {} };
-  if (!board.installed) return empty;
   try {
     const db = createAdminClient();
-    const [boards, { data: people }, { data: apps }, { data: cardRows, error }, { data: rows }] = await Promise.all([
+    const [board, boards, { data: people }, { data: apps }, { data: cardRows, error }, { data: rows }] = await Promise.all([
+      loadAccoladeBoard(),
       loadLeaderboards(),
       db.from("profiles").select("id, created_at").eq("role", "student"),
       db.from("applications").select("student_id, reviewed_at").eq("status", "approved").not("student_id", "is", null),
       db.from("student_cards").select("student_id, serial_no, card_class, seen_class"),
       db.from("student_accolades").select("student_id, accolade_id"),
     ]);
-    if (error) return empty;
+    if (error || !board.installed) return empty;
     // Joining date: the moment Hitesh Sir approved the student (accounts are created on approval).
     const joined = new Map(((people ?? []) as { id: string; created_at: string }[]).map((p) => [p.id, p.created_at]));
     for (const a of (apps ?? []) as { student_id: string; reviewed_at: string | null }[]) {
@@ -159,6 +163,7 @@ export async function loadCards(board: AccoladeBoard): Promise<CardsBundle> {
         crown: at === 0 && semesterRows[0].viewed > 0,
         secret: held("enigma"),
         seenClass: (card.seen_class as CardClass | null) ?? null,
+        evolved: !!card.seen_class && CARD_CLASSES.indexOf(card.card_class) > CARD_CLASSES.indexOf(card.seen_class as CardClass),
       };
     }
     return { installed: true, cards: out };

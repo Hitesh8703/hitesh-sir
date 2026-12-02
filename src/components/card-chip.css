@@ -1,0 +1,38 @@
+/* Class chips and class-styled names (used in lists; the card's own styles load with the card). */
+.hsc-chip { display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px 1px 5px; font-family: var(--font-card-mono), monospace; font-size: 9px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; vertical-align: middle; color: #111; clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%); }
+.hsc-chip i { width: 6px; height: 6px; transform: rotate(45deg); background: currentColor; opacity: .8; }
+.hsc-chip-bronze { background: linear-gradient(100deg, #8a5228, #f2be86 50%, #a8642c); color: #2b1c10; }
+.hsc-chip-silver { background: linear-gradient(100deg, #9aa3ae, #ffffff 50%, #b7bec8); color: #2a2e34; }
+.hsc-chip-gold { background: linear-gradient(100deg, #b9861f, #fff3c4 50%, #d9a93a); color: #3b2705; }
+.hsc-chip-diamond { background: linear-gradient(100deg, #5ab8ff, #e9fbff 45%, #a58cff); color: #120f3a; }
+.hsc-chip-mythic { background: linear-gradient(100deg, #ff9be4, #ffe08a 30%, #9bffda 60%, #9bb9ff); color: #1a1a22; }
+.hsc-chip-obsidian { background: linear-gradient(100deg, #050507, #3a3d46 45%, #0d0d11); color: #ff8a95; box-shadow: inset 0 -1px 0 #e01e37; }
+.hsc-chip-celestial { background: linear-gradient(100deg, #0b1c4f, #2f6bff 45%, #2f9f8a 75%, #6b4fd0); color: #ffffff; }
+.hsc-chip-ethereal { background: linear-gradient(100deg, #f6e9f7, #ffffff 35%, #d9f7ef 60%, #e6dcff); color: #4b3f5c; box-shadow: inset 0 0 0 1px #d9cce6; }
+.hsc-chip-divine { background: linear-gradient(100deg, #d6c394, #fffdf3 45%, #e8edf5 60%, #c9b27a); color: #3a2f18; }
+.hsc-chip-transcendent { background: linear-gradient(100deg, #2a2f6b, #4f6fd6 30%, #8f3f80 60%, #1f8a7c); color: #ffffff; }
+.hsc-chip-apex { background: linear-gradient(100deg, #000, #2a2b30 30%, #8a6a24 50%, #3a3b42 62%, #111114 80%); color: #ffe9a8; box-shadow: inset 0 0 0 1px #d9b25a; }
+.hsc-chip-apex i { background: linear-gradient(135deg, #7af0ff, #ff9be4, #ffe08a); opacity: 1; }
+.hsc-lb-name { --c1: #6b3f1c; --c2: #8b5a2b; color: var(--c1); font-weight: 600; }
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  .hsc-lb-name { background-image: linear-gradient(100deg, var(--c1) 0%, var(--c2) 50%, var(--c1) 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .hsc-lb-name.hsc-lb-sheen { background-image: linear-gradient(100deg, var(--c1) 0%, var(--c2) 38%, var(--c3, var(--c2)) 50%, var(--c2) 62%, var(--c1) 100%); background-size: 250% 100%; animation: hsc-lb-sheen 9s ease-in-out 1; }
+}
+@keyframes hsc-lb-sheen { 0%, 55% { background-position: 100% 0; } 100% { background-position: -150% 0; } }
+.hsc-lb-name::selection { -webkit-text-fill-color: #111; background: #fde68a; }
+.hsc-lb-bronze { --c1: #d9a577; --c2: #c08a5a; font-weight: 550; }
+.hsc-lb-silver { --c1: #d3dae3; --c2: #a4aebb; font-weight: 550; }
+.hsc-lb-gold { --c1: #f0d48a; --c2: #cfa956; font-weight: 650; }
+.hsc-lb-diamond { --c1: #a9d8f7; --c2: #7fb0ee; font-weight: 650; }
+.hsc-lb-mythic { --c1: #cdb5f0; --c2: #b99ddb; --c3: #9cc4ec; font-weight: 650; letter-spacing: .01em; }
+.hsc-lb-obsidian { --c1: #dcdee4; --c2: #a4a9b4; --c3: #ee8590; font-weight: 700; letter-spacing: .015em; }
+.hsc-lb-celestial { --c1: #a8c6f5; --c2: #7fb7e6; --c3: #86d3cf; font-weight: 700; letter-spacing: .015em; }
+.hsc-lb-ethereal { --c1: #e3d3f0; --c2: #bfd9da; --c3: #edc9de; font-weight: 700; letter-spacing: .02em; }
+.hsc-lb-divine { --c1: #f0e6c8; --c2: #d9c48a; --c3: #c9d3e6; font-weight: 700; letter-spacing: .02em; }
+.hsc-lb-transcendent { --c1: #b5b9f5; --c2: #e0a9d8; --c3: #92dccf; font-weight: 700; letter-spacing: .025em; }
+.hsc-lb-apex { --c1: #f3f0e6; --c2: #e2bf6c; --c3: #b9bfca; font-weight: 750; letter-spacing: .03em; }
+.hsc-lb-obsidian, .hsc-lb-apex { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.hsc-lb-obsidian { text-decoration-color: rgba(159, 20, 40, .45); }
+.hsc-lb-apex { text-decoration-color: rgba(201, 154, 58, .65); }
+@media (forced-colors: active) { .hsc-lb-name { background: none !important; -webkit-text-fill-color: currentColor; color: LinkText; } }
+@media (prefers-reduced-motion: reduce) { .hsc-lb-name { animation: none !important; } }

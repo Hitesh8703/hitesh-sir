@@ -78,7 +78,7 @@ export default async function AdminAccoladesPage() {
   const { data: termRows, error: termErr } = await db.from("academic_terms").select("id, name, is_current, closed_at").order("created_at");
   const openTerms = ((termRows ?? []) as { id: string; name: string; is_current: boolean; closed_at: string | null }[]).filter((t) => !t.closed_at);
   const openSubjects = ((subjects ?? []) as { id: string; name: string; archived_at?: string | null }[]).filter((s) => !s.archived_at);
-  const cls = await loadClassification(defs, db);
+  const cls = await loadClassification(db);
   const [{ data: historyRows }, { data: everyone }] = await Promise.all([
     db.from("accolade_rarity_history")
       .select("id, accolade_id, previous_rarity, new_rarity, previous_holders, new_holders, eligible, ownership_pct, reason, created_at")

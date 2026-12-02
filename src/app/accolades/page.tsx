@@ -8,7 +8,7 @@ import { interactionToken } from "@/lib/accolades/enigma";
 import { loadAccoladeBoard } from "@/lib/accolades/display";
 import { loadCards } from "@/lib/cards/server";
 import { CardPeek } from "@/components/card-peek";
-import { CardChip } from "@/components/student-card";
+import { CardChip } from "@/components/card-chip";
 import { nameStyleClass } from "@/lib/cards/art";
 
 export const metadata: Metadata = { title: "Achievements" };
@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: "Achievements" };
 export default async function AccoladesPage({ searchParams }: { searchParams: Promise<{ student?: string }> }) {
   const { user, profile } = await requireUser();
   const { student } = await searchParams;
-  const board = await loadAccoladeBoard();
+  const [board, { cards: idCards }] = await Promise.all([loadAccoladeBoard(), loadCards()]);
 
   if (!board.installed || !board.initialized) {
     return (
@@ -37,7 +37,6 @@ export default async function AccoladesPage({ searchParams }: { searchParams: Pr
   // Signed one-time tokens so genuine clicks by a student can be recognised (never for Hitesh).
   const tokens = !admin && selectedId ? Object.fromEntries(cards.map((c) => [c.id, interactionToken(user.id, "badge", selectedId, c.id)])) : undefined;
   const visitToken = !admin && selectedId ? interactionToken(user.id, "visit", selectedId) : undefined;
-  const { cards: idCards } = await loadCards(board);
   const card = selectedId ? idCards[selectedId] : undefined;
   const held = cards.filter((c) => c.held).length;
   const ever = cards.filter((c) => c.everEarned).length;

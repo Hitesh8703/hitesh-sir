@@ -3,7 +3,8 @@ import type { Leaderboards, LeaderboardRow } from "@/lib/leaderboard";
 import type { AccoladeCard } from "@/lib/accolades/types";
 import { AccoladeStrip } from "@/components/accolades";
 import { CardPeek } from "@/components/card-peek";
-import { CardChip, type StudentCardData } from "@/components/student-card";
+import { CardChip } from "@/components/card-chip";
+import type { StudentCardData } from "@/components/student-card";
 import { LeaderboardTabs } from "@/components/leaderboard-tabs";
 import { nameStyleClass } from "@/lib/cards/art";
 
@@ -89,7 +90,7 @@ function RankList({ rows, shared, id, strips = true }: { rows: LeaderboardRow[];
             <li
               key={r.id}
               id={me ? `${id}-me` : undefined}
-              className={`flex scroll-mt-6 items-start gap-3 rounded-2xl border p-3 sm:gap-4 sm:p-4 ${
+              className={`cv-row flex scroll-mt-6 items-start gap-3 rounded-2xl border p-3 sm:gap-4 sm:p-4 ${
                 me ? "border-gold-600/70" : top ? "border-ink-300" : "border-ink-200/80"
               } ${top ? "bg-gradient-to-b from-[#24364f] to-[#18263a] sm:py-5" : "bg-paper-dark/60"}`}
             >

@@ -50,9 +50,13 @@ body {
   color: var(--color-ink-900);
 }
 
+/* Long lists: rows and tiles off screen are not laid out or painted. */
+.cv-row { content-visibility: auto; contain-intrinsic-size: auto 150px; }
+.cv-tile { content-visibility: auto; contain-intrinsic-size: auto 190px; }
+
 @layer components {
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold transition
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold transition-[background-color,border-color,color,filter,transform] duration-150 active:scale-[0.97]
       focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500
       disabled:cursor-not-allowed disabled:opacity-60;
   }

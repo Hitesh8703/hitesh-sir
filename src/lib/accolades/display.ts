@@ -1,7 +1,9 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { evaluateAccolades } from "./evaluate";
-import { ensureAccoladesFresh, loadEngineData, type AccoladeDef } from "./engine";
+import { loadEngineData, type AccoladeDef } from "./engine";
+import { cache } from "react";
+import { versioned } from "@/lib/class-data";
 import { loadClassification, rarityOf, type Classification } from "./classification";
 import type { AccoladeCard } from "./types";
 
@@ -53,18 +55,21 @@ export type AccoladeBoard = {
   metrics: Record<string, { completedQP: number; completedSM: number; viewedAll: number }>;
 };
 
-export async function loadAccoladeBoard(): Promise<AccoladeBoard> {
+/** Reused while nothing in the database has changed (see class-data.ts). */
+export const loadAccoladeBoard = cache(() => versioned("board", computeBoard, (b) => b.installed));
+
+async function computeBoard(): Promise<AccoladeBoard> {
   const empty: AccoladeBoard = { installed: false, initialized: false, students: [], cards: {}, metrics: {} };
   try {
     const db = createAdminClient();
-    const { data: engine, error } = await db.from("accolade_engine").select("initialized_at").eq("id", 1).maybeSingle();
-    if (error || !engine) return empty;
-    await ensureAccoladesFresh();
-
-    const { input, defs, rows } = await loadEngineData(db);
+    const [{ data: engine, error }, { input, defs, rows }, cls] = await Promise.all([
+      db.from("accolade_engine").select("initialized_at").eq("id", 1).maybeSingle(),
+      loadEngineData(db),
+      loadClassification(db),
+    ]);
+    if (error || !engine || !cls.installed) return empty; // the classification decides what stays hidden
     const { ranked, byStudent } = evaluateAccolades(input);
     const enabled = defs.filter((d) => d.is_enabled);
-    const cls = await loadClassification(defs, db);
     const rowOf = new Map(rows.map((r) => [`${r.student_id}|${r.accolade_id}`, r]));
 
     const cards: Record<string, AccoladeCard[]> = {};

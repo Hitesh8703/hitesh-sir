@@ -13,8 +13,8 @@ const fraunces = Fraunces({
 });
 
 // Student identity cards: display labels and engraved micro-type.
-const cardDisplay = Oxanium({ variable: "--font-card-display", subsets: ["latin"], weight: ["400", "600", "700", "800"] });
-const cardMono = JetBrains_Mono({ variable: "--font-card-mono", subsets: ["latin"], weight: ["400", "600"] });
+const cardDisplay = Oxanium({ variable: "--font-card-display", subsets: ["latin"], weight: ["400", "600", "700", "800"], preload: false });
+const cardMono = JetBrains_Mono({ variable: "--font-card-mono", subsets: ["latin"], weight: ["400", "600"], preload: false });
 
 export const metadata: Metadata = {
   title: {

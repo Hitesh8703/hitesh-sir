@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { requireStudent } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { runAccoladeEngine } from "@/lib/accolades/engine";
@@ -20,11 +21,14 @@ export async function setPaperProgress(formData: FormData) {
   const supabase = createAdminClient();
   // UPDATE only (never insert): the row is created when the student opens the paper,
   // so a paper can't be marked completed without having been opened first.
-  await supabase
+  const { error } = await supabase
     .from("paper_progress")
     .update({ status, completed_at: status === "completed" ? new Date().toISOString() : null })
     .eq("student_id", user.id)
     .eq("paper_id", paperId);
-  await runAccoladeEngine({ wait: true });
+  if (error) throw new Error("Your change could not be saved. Please try again."); // never look done when it isn't
+  // The page answers as soon as the record is saved. The accolade check runs straight after,
+  // and its results (accolades, rarity, ranks, card) arrive as live updates.
+  after(() => runAccoladeEngine({ wait: true }));
   revalidatePath("/", "layout");
 }

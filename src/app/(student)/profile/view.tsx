@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { EmptyState, PageHeader, ProgressBar } from "@/components/ui";
 import { CardShowcase } from "@/components/card-showcase";
+import { EvolutionGate } from "@/components/evolution-gate";
 import { CardPeek } from "@/components/card-peek";
-import { CardChip } from "@/components/student-card";
+import { CardChip } from "@/components/card-chip";
 import { RarityMedal, RarityPill } from "@/components/rarity-medal";
-import { loadAccoladeBoard } from "@/lib/accolades/display";
 import { loadActivity, loadEvolutions } from "@/lib/activity";
 import { loadCards } from "@/lib/cards/server";
 import { loadLeaderboards, type LeaderboardRow } from "@/lib/leaderboard";
@@ -17,14 +17,13 @@ const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { timeZon
 
 /** A student's own profile. Call only for the verified signed-in student. */
 export async function ProfileView({ userId }: { userId: string }) {
-  const [board, boards, evolutions, activity, { data: classRows }] = await Promise.all([
-    loadAccoladeBoard(),
+  const [{ cards }, boards, evolutions, activity, { data: classRows }] = await Promise.all([
+    loadCards(),
     loadLeaderboards(),
     loadEvolutions(userId),
     loadActivity(userId, 1),
     createAdminClient().from("card_classes").select("class, min_distinct").order("sort_order"),
   ]);
-  const { cards } = await loadCards(board);
   const card = cards[userId];
   if (!card) {
     return (
@@ -69,7 +68,8 @@ export async function ProfileView({ userId }: { userId: string }) {
             className="absolute inset-x-0 -top-6 -z-10 h-[460px]"
             style={{ background: `radial-gradient(60% 55% at 50% 45%, ${CLASS_STYLE[card.cls].accent}2e, transparent 75%)` }}
           />
-          <CardShowcase data={card} own seenClass={card.seenClass} />
+          <CardShowcase data={card} />
+          <EvolutionGate data={card} seenClass={card.seenClass} pending={card.evolved} />
           <CardPeek data={card} label="View full-size card" className="btn btn-outline" />
         </div>
 

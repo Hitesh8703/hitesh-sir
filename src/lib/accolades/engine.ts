@@ -114,7 +114,9 @@ async function loadProgress(db: Db): Promise<EvalInput["progress"]> {
 
 /** Everything the rules need, straight from the existing tables. */
 export async function loadEngineData(db: Db = createAdminClient()) {
-  const [students, papers, progress, completions, defs, rows, states] = await Promise.all([
+  const [{ deadlines, publications }, termData, students, papers, progress, completions, defs, rows, states] = await Promise.all([
+    loadDeadlineData(db),
+    loadTerms(db),
     fetchAll<{ id: string; full_name: string }>((f, t) =>
       db.from("profiles").select("id, full_name").eq("role", "student").eq("status", "active").order("id").range(f, t)),
     fetchAll<{ id: string; subject_id: string; kind: PaperKind }>((f, t) =>
@@ -129,7 +131,6 @@ export async function loadEngineData(db: Db = createAdminClient()) {
   ]);
 
   const mastery = defs.filter((d) => isMastery(d) && d.is_enabled).map((d) => ({ id: d.id, subject_id: d.subject_id, term_id: d.term_id }));
-  const [{ deadlines, publications }, termData] = await Promise.all([loadDeadlineData(db), loadTerms(db)]);
   const everEarned = new Map<string, Set<string>>();
   const activeNow = new Map<string, Set<string>>();
   for (const r of rows) {
@@ -363,24 +364,3 @@ export function runAccoladeEngineLater() {
   after(() => runAccoladeEngine());
 }
 
-const RECHECK_MS = 10 * 60 * 1000;
-
-/**
- * Safety net, called when leaderboards are shown: once per India-time day it re-checks
- * synchronously (so broken streaks disappear right after midnight), and otherwise
- * re-checks in the background if nothing has run for 10 minutes.
- */
-export async function ensureAccoladesFresh() {
-  try {
-    const { data } = await createAdminClient().from("accolade_engine").select("initialized_at, last_run_at").eq("id", 1).maybeSingle();
-    if (!data?.initialized_at) return;
-    const ist = new Date(Date.now() + 5.5 * 3600 * 1000);
-    ist.setUTCHours(0, 0, 0, 0);
-    const midnight = ist.getTime() - 5.5 * 3600 * 1000;
-    const last = data.last_run_at ? new Date(data.last_run_at).getTime() : 0;
-    if (last < midnight) await runAccoladeEngine({ wait: true });
-    else if (Date.now() - last > RECHECK_MS) runAccoladeEngineLater();
-  } catch {
-    // Never break a page because of the safety net.
-  }
-}

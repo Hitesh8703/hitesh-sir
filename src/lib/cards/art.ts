@@ -551,16 +551,36 @@ function frame(p: string, cls: CardClass, serial: string, deco: Decorations) {
   return s;
 }
 
-/** Static layers (material base + emblem). `p` must be unique on the page. */
-export function baseSvg(p: string, cls: CardClass) {
+const wrap = (body: string) => `<svg xmlns="http://www.w3.org/2000/svg" class="hsc-svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true">${body}</svg>`;
+
+/** An SVG as an image address: the browser draws it once and keeps the finished picture. */
+export const svgImage = (svg: string) => `data:image/svg+xml,${encodeURIComponent(svg.replace(/font-family="var\([^"]*"/g, 'font-family="monospace"'))}`;
+
+/**
+ * The card's base: `still` (an image) holds the material and, when nothing in it moves, the
+ * emblem too; `moving` (inline SVG, or null) holds only what is animated.
+ * `p` must be unique on the page.
+ */
+export function cardLayers(p: string, cls: CardClass): { still: string; moving: string | null } {
   const c = CLASS_STYLE[cls];
-  return `<svg class="hsc-svg" viewBox="0 0 ${W} ${H}" aria-hidden="true"><defs>${defs(p, c, cls)}</defs><g clip-path="url(#${p}-clip)">${texture(p, cls)}<g clip-path="url(#${p}-core)"><rect width="${W}" height="${H}" fill="rgba(0,0,0,.35)"/>${emblem(p, cls)}</g></g></svg>`;
+  const animated = (s: string) => /class="hsc-/.test(s);
+  const tex = texture(p, cls), emb = emblem(p, cls);
+  const head = `<defs>${defs(p, c, cls)}</defs>`;
+  const core = (inner: string, back: boolean) => `<g clip-path="url(#${p}-core)">${back ? `<rect width="${W}" height="${H}" fill="rgba(0,0,0,.35)"/>` : ""}${inner}</g>`;
+  // Moving strokes inside the material are lifted out of it.
+  const lines: string[] = [];
+  const stillTex = animated(tex) ? tex.replace(/<path class="hsc-[^>]*\/>/g, (m) => (lines.push(m), "")) : tex;
+  const live = (lines.length ? lines.join("") : "") + (animated(emb) ? core(emb, false) : "");
+  return {
+    still: svgImage(wrap(`${head}<g clip-path="url(#${p}-clip)">${stillTex}${core(animated(emb) ? "" : emb, true)}</g>`)),
+    moving: live ? wrap(`${head}<g clip-path="url(#${p}-clip)">${live}</g>`) : null,
+  };
 }
 
 /** Machined frame with engraved serial and the student's accolade ornaments. */
 export function frameSvg(p: string, cls: CardClass, serial: string, deco: Decorations) {
   const c = CLASS_STYLE[cls];
-  return `<svg class="hsc-svg" viewBox="0 0 ${W} ${H}" aria-hidden="true"><defs>${defs(p + "f", c, cls)}</defs>${frame(p + "f", cls, serial, deco)}</svg>`;
+  return wrap(`<defs>${defs(p + "f", c, cls)}</defs>${frame(p + "f", cls, serial, deco)}`);
 }
 
 export const FOIL_MASK: Record<Foil, string> = {

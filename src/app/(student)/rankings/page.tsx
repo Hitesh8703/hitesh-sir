@@ -11,8 +11,7 @@ export const metadata: Metadata = { title: "Rankings" };
 
 export default async function RankingsPage() {
   const { user } = await requireStudent();
-  const [boards, board] = await Promise.all([loadLeaderboards(), loadAccoladeBoard()]);
-  const { cards } = await loadCards(board);
+  const [boards, board, { cards }] = await Promise.all([loadLeaderboards(), loadAccoladeBoard(), loadCards()]);
   const held = heldOnly(board);
   return (
     <div className="space-y-6">

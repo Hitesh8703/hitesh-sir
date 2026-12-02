@@ -22,19 +22,17 @@ export type Classification = {
   allTags: TagDef[];
 };
 
-type DefLike = { id: string; kind: "permanent" | "dynamic"; rarity: string; category: string; secret: boolean };
-
 const FALLBACK_RARITY: RarityInfo = { rarity: "unavailable", holders: 0, eligible: 0, pct: null };
 
 export function rarityOf(c: Classification, id: string): RarityInfo {
   return c.rarity.get(id) ?? FALLBACK_RARITY;
 }
 
-export async function loadClassification(defs: DefLike[], db: Db = createAdminClient()): Promise<Classification> {
+export async function loadClassification(db: Db = createAdminClient()): Promise<Classification> {
   const fallback: Classification = {
     installed: false,
-    primaryType: new Map(defs.map((d) => [d.id, d.rarity === "warning" || d.category === "Just for fun" ? "just_for_fun" : d.kind])),
-    hidden: new Set(defs.filter((d) => d.secret).map((d) => d.id)),
+    primaryType: new Map(),
+    hidden: new Set(),
     tags: new Map(),
     rarity: new Map(),
     allTags: [],

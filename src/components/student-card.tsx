@@ -2,7 +2,7 @@
 
 import "./student-card.css";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CLASS_STYLE, FOIL_MASK, FRAME_MASK, baseSvg, frameSvg, tierOf, type CardClass, type Decorations } from "@/lib/cards/art";
+import { CLASS_STYLE, FOIL_MASK, FRAME_MASK, cardLayers, frameSvg, svgImage, tierOf, type CardClass, type Decorations } from "@/lib/cards/art";
 import { RARITY_STYLE, type Rarity } from "@/lib/accolades/types";
 import { RarityMedal } from "@/components/rarity-medal";
 
@@ -23,16 +23,6 @@ export type StudentCardData = {
   secret: boolean;
 };
 
-/** Small class label for the leaderboard. */
-export function CardChip({ cls }: { cls: CardClass }) {
-  return (
-    <span className={`hsc-chip hsc-chip-${cls}`} title={`${CLASS_STYLE[cls].name} identity card`}>
-      <i aria-hidden="true" />
-      {CLASS_STYLE[cls].name}
-    </span>
-  );
-}
-
 function usePrefersReducedMotion() {
   const [reduce, setReduce] = useState(false);
   useEffect(() => {
@@ -43,6 +33,17 @@ function usePrefersReducedMotion() {
     return () => m.removeEventListener("change", on);
   }, []);
   return reduce;
+}
+
+/** Phones with little memory or few processor cores: same card, fewer moving layers. */
+function useWeakDevice() {
+  const [weak, setWeak] = useState(false);
+  useEffect(() => {
+    const n = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
+    const t = setTimeout(() => setWeak((n.hardwareConcurrency ?? 8) <= 4 || (n.deviceMemory ?? 8) <= 3 || !!n.connection?.saveData), 0);
+    return () => clearTimeout(t);
+  }, []);
+  return weak;
 }
 
 function Crown({ p }: { p: string }) {
@@ -70,13 +71,17 @@ const joinedText = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { 
  */
 export function StudentCard({ data, reveal = false, idSuffix = "" }: { data: StudentCardData; reveal?: boolean; idSuffix?: string }) {
   const ref = useRef<HTMLDivElement>(null);
-  const canvas = useRef<HTMLCanvasElement>(null);
+  const dust = useRef<HTMLDivElement>(null);
+  const moveFrame = useRef(0);
   const reduce = usePrefersReducedMotion();
+  const lite = useWeakDevice();
   const [revealing, setRevealing] = useState(false);
   const c = CLASS_STYLE[data.cls];
   const p = `hsc${data.serial}${data.cls[0]}${idSuffix}`;
-  const base = useMemo(() => baseSvg(p, data.cls), [p, data.cls]);
-  const frame = useMemo(() => frameSvg(p, data.cls, data.serial, data.deco), [p, data.cls, data.serial, data.deco]);
+  // Everything that does not move is handed to the browser as one ready-made picture, so it is
+  // drawn once instead of on every animation frame. Only moving emblem parts stay live.
+  const { still, moving } = useMemo(() => cardLayers(p, data.cls), [p, data.cls]);
+  const frame = useMemo(() => svgImage(frameSvg(p, data.cls, data.serial, data.deco)), [p, data.cls, data.serial, data.deco]);
 
   // Opening animation (once on mount; skipped with reduced motion).
   useEffect(() => {
@@ -89,42 +94,38 @@ export function StudentCard({ data, reveal = false, idSuffix = "" }: { data: Stu
     };
   }, [reveal, reduce]);
 
-  // Floating micro-particles (Diamond and above), paused when off screen.
+  // Floating micro-particles (Diamond and above): drawn once on two sheets, which the graphics
+  // chip then drifts and fades by itself. Nothing is redrawn while they move.
   const particles = c.particles;
   useEffect(() => {
-    if (reduce || !canvas.current || !particles) return;
-    const ctx = canvas.current.getContext("2d");
-    if (!ctx) return;
-    const { n, hues, light, speed } = particles;
-    const ps = Array.from({ length: n }, () => ({ x: Math.random() * 300, y: Math.random() * 470, r: Math.random() * 1.3 + 0.3, v: (Math.random() * 0.25 + 0.06) * speed, p: Math.random() * 6.28 }));
-    let visible = true;
-    let raf = 0;
-    const io = new IntersectionObserver(([e]) => (visible = e.isIntersecting));
-    io.observe(canvas.current);
-    const tick = () => {
-      if (visible) {
-        ctx.clearRect(0, 0, 300, 470);
-        for (const q of ps) {
-          q.y -= q.v;
-          q.p += 0.03;
-          if (q.y < -4) {
-            q.y = 474;
-            q.x = Math.random() * 300;
-          }
-          ctx.fillStyle = `hsla(${hues[(q.x | 0) % hues.length]} 100% ${light}% / ${0.35 + 0.45 * Math.sin(q.p)})`;
+    const sheets = dust.current?.querySelectorAll("canvas");
+    if (reduce || lite || !sheets || !particles) return;
+    const { n, hues, light } = particles;
+    sheets.forEach((sheet, k) => {
+      const ctx = sheet.getContext("2d");
+      if (!ctx) return;
+      ctx.clearRect(0, 0, 300, 940);
+      for (let i = k; i < n; i += 2) {
+        const x = Math.random() * 300, y = Math.random() * 470, size = Math.random() * 1.3 + 0.3;
+        ctx.fillStyle = `hsla(${hues[(x | 0) % hues.length]} 100% ${light}% / ${0.4 + Math.random() * 0.4})`;
+        // Drawn twice, one card apart, so the drift repeats without a seam.
+        for (const top of [0, 470]) {
           ctx.beginPath();
-          ctx.arc(q.x + Math.sin(q.p) * 1.5, q.y, q.r, 0, 6.28);
+          ctx.arc(x, y + top, size, 0, 6.28);
           ctx.fill();
         }
       }
-      raf = requestAnimationFrame(tick);
-    };
-    tick();
-    return () => {
-      cancelAnimationFrame(raf);
-      io.disconnect();
-    };
-  }, [reduce, particles]);
+    });
+  }, [reduce, lite, particles]);
+
+  // All card motion rests while the card is off screen.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => el.classList.toggle("hsc-rest", !e.isIntersecting));
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   const move = (x: number, y: number) => {
     const el = ref.current;
@@ -141,6 +142,7 @@ export function StudentCard({ data, reveal = false, idSuffix = "" }: { data: Stu
     el.style.setProperty("--hyp", Math.min(1, Math.hypot(px - 0.5, py - 0.5) * 1.6).toFixed(3));
   };
   const rest = () => {
+    cancelAnimationFrame(moveFrame.current);
     const el = ref.current;
     if (!el) return;
     el.classList.remove("hsc-active");
@@ -166,14 +168,18 @@ export function StudentCard({ data, reveal = false, idSuffix = "" }: { data: Stu
   return (
     <div
       ref={ref}
-      className={`hsc hsc-${data.cls} ${revealing ? "hsc-reveal" : ""}`}
+      className={`hsc hsc-${data.cls} ${revealing ? "hsc-reveal" : ""} ${lite ? "hsc-lite" : ""}`}
       data-tier={tierOf(data.cls)}
       style={style}
       role="img"
       aria-label={label}
       onPointerMove={(e) => {
-        ref.current?.classList.add("hsc-active");
-        move(e.clientX, e.clientY);
+        const { clientX: x, clientY: y } = e;
+        cancelAnimationFrame(moveFrame.current);
+        moveFrame.current = requestAnimationFrame(() => {
+          ref.current?.classList.add("hsc-active");
+          move(x, y);
+        });
       }}
       onPointerLeave={rest}
       onPointerCancel={rest}
@@ -183,8 +189,11 @@ export function StudentCard({ data, reveal = false, idSuffix = "" }: { data: Stu
     >
       <div className="hsc-shadow" />
       <div className="hsc-tilt">
-        <div className="hsc-layer hsc-baseL" dangerouslySetInnerHTML={{ __html: base }} />
-        <div className="hsc-layer hsc-frameL" dangerouslySetInnerHTML={{ __html: frame }} />
+        {/* eslint-disable-next-line @next/next/no-img-element -- generated artwork, not a file */}
+        <img className="hsc-layer hsc-baseL" src={still} alt="" width={300} height={470} decoding="async" />
+        {moving && <div className="hsc-layer hsc-baseL" dangerouslySetInnerHTML={{ __html: moving }} />}
+        {/* eslint-disable-next-line @next/next/no-img-element -- generated artwork, not a file */}
+        <img className="hsc-layer hsc-frameL" src={frame} alt="" width={300} height={470} decoding="async" />
         {c.fx.includes("radiance") && <div className="hsc-layer hsc-radiance hsc-clip" />}
         {c.fx.includes("halo") && <div className="hsc-layer hsc-halo hsc-clip" />}
         {c.fx.includes("aurora") && <div className="hsc-layer hsc-aurora hsc-clip" />}
@@ -192,7 +201,12 @@ export function StudentCard({ data, reveal = false, idSuffix = "" }: { data: Stu
         {c.fx.includes("spectral") && <div className="hsc-layer hsc-spectral hsc-clip" />}
         <div className="hsc-layer hsc-sweep hsc-clip" />
         {c.fx.includes("sweep2") && <div className="hsc-layer hsc-sweep hsc-sweep2 hsc-clip" />}
-        {particles && <canvas ref={canvas} className="hsc-layer hsc-fx" width={300} height={470} />}
+        {particles && !reduce && !lite && (
+          <div ref={dust} className="hsc-layer hsc-fx hsc-clip" style={{ "--drift": `${Math.round(40 / particles.speed)}s` } as React.CSSProperties}>
+            <canvas width={300} height={940} />
+            <canvas width={300} height={940} />
+          </div>
+        )}
         {c.fx.includes("glass") && <div className="hsc-layer hsc-glass hsc-clip" />}
         {data.secret && <div className="hsc-layer hsc-cipher hsc-clip" />}
         <div className="hsc-layer hsc-content">

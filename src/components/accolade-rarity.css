@@ -5,12 +5,6 @@
  * and switched off for reduced motion.
  */
 
-@property --acc-a {
-  syntax: "<angle>";
-  inherits: false;
-  initial-value: 0deg;
-}
-
 .acc-medal {
   --p: max(2px, calc(var(--s) * 0.055));
   position: relative;
@@ -91,9 +85,8 @@
 
 /* Mythical: deep iridescence that slowly turns, inside a gold line. */
 .acc-medal-mythical {
-  background: conic-gradient(from var(--acc-a), #4b3b78, #2c7a83, #8a6bb8, #c9a55c, #3d5f9a, #4b3b78);
+  background: conic-gradient(#4b3b78, #2c7a83, #8a6bb8, #c9a55c, #3d5f9a, #4b3b78);
   box-shadow: 0 0 0 1px rgba(30, 20, 50, 0.65), 0 0 0 2.5px #d9c48f, 0 0 0 3.5px rgba(30, 20, 50, 0.55);
-  animation: acc-turn 16s linear infinite;
 }
 .acc-medal-mythical::before {
   content: "";
@@ -105,11 +98,8 @@
 
 /* One of a Kind: black enamel, triple gold lines, a crown star and a slow light sweep. */
 .acc-medal-one_of_a_kind {
-  background:
-    linear-gradient(115deg, transparent 38%, rgba(255, 228, 160, 0.42) 50%, transparent 62%) 0 0 / 260% 100% no-repeat,
-    linear-gradient(150deg, #262016, #0c0a07 60%, #2a2318);
+  background: linear-gradient(115deg, transparent 30%, rgba(255, 228, 160, 0.3) 46%, transparent 60%), linear-gradient(150deg, #262016, #0c0a07 60%, #2a2318);
   box-shadow: 0 0 0 1.5px #d4b062, 0 0 0 3px #14110c, 0 0 0 4px #c9a24f;
-  animation: acc-sweep 7s ease-in-out infinite;
 }
 .acc-medal-one_of_a_kind::before {
   content: "";
@@ -131,23 +121,48 @@
   filter: drop-shadow(0 0 0.5px #14110c);
 }
 
+/* The live light of the two highest rarities, on large medals only (details view). Small
+   medals in lists keep the same metal, still: many moving at once made whole pages lag. */
+.acc-medal > .acc-light {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  overflow: hidden;
+  z-index: -1;
+}
+.acc-light::before {
+  content: "";
+  position: absolute;
+  will-change: transform;
+}
+.acc-medal-mythical > .acc-light::before {
+  inset: 0;
+  border-radius: 9999px;
+  background: conic-gradient(#4b3b78, #2c7a83, #8a6bb8, #c9a55c, #3d5f9a, #4b3b78);
+  animation: acc-turn 16s linear infinite;
+}
+.acc-medal-one_of_a_kind > .acc-light::before {
+  inset: 0 -60%;
+  background: linear-gradient(115deg, transparent 42%, rgba(255, 228, 160, 0.55) 50%, transparent 58%);
+  transform: translateX(-70%);
+  animation: acc-sweep 7s ease-in-out infinite;
+}
 @keyframes acc-turn {
   to {
-    --acc-a: 360deg;
+    transform: rotate(360deg);
   }
 }
 @keyframes acc-sweep {
-  0%, 55% {
-    background-position: 130% 0, 0 0;
+  0%,
+  45% {
+    transform: translateX(-70%);
   }
   100% {
-    background-position: -30% 0, 0 0;
+    transform: translateX(70%);
   }
 }
-
 @media (prefers-reduced-motion: reduce) {
-  .acc-medal-mythical,
-  .acc-medal-one_of_a_kind {
+  .acc-light::before {
     animation: none;
   }
 }

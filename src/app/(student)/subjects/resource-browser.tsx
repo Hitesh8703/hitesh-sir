@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { Carousel } from "@/components/carousel";
 import { SubmitButton } from "@/components/form-bits";
 import { PROGRESS_LABEL, formatBytes } from "@/lib/format";
@@ -15,44 +15,49 @@ const statusText = (p: StudentPaper) => (p.status === "in_progress" ? "Viewed" :
 /** The two resource carousels of a subject, and the action panel for the chosen resource. */
 export function ResourceBrowser({ papers, classmates }: { papers: StudentPaper[]; classmates: number }) {
   const [openId, setOpenId] = useState<string | null>(null);
+  const open = useCallback((id: string) => setOpenId(id), []);
+  const close = useCallback(() => setOpenId(null), []);
   // Looked up fresh, so the panel follows the server's data after every action.
   const chosen = papers.find((p) => p.id === openId) ?? null;
   return (
     <>
-      {(["question_paper", "study_material"] as const).map((kind) => {
-        const list = papers.filter((p) => p.kind === kind);
-        const done = list.filter((p) => p.status === "completed").length;
-        const title = kind === "question_paper" ? "Question Papers" : "Study Materials";
-        return (
-          <section key={kind} className="hs-section">
-            <header>
-              <h2>{title}</h2>
-              <p>{list.length ? `${done} of ${list.length} completed` : "None yet"}</p>
-            </header>
-            {list.length === 0 ? (
-              <p className="hs-empty">Hitesh Sir hasn&apos;t added any {title.toLowerCase()} to this subject yet.</p>
-            ) : (
-              <Carousel label={title} variant="resource" start={Math.max(0, list.findIndex((p) => p.status !== "completed"))}>
-                {list.map((p) => (
-                  <button key={p.id} type="button" className="hs-res" data-kind={p.kind} onClick={() => setOpenId(p.id)} aria-haspopup="dialog">
-                    <span className="hs-kind">{KIND[p.kind]}</span>
-                    <h3>{p.title}</h3>
-                    <span className="hs-res-meta">Added {date(p.created_at)} · {formatBytes(p.file_size)}</span>
-                    <span className="hs-status">
-                      <span className="hs-dot" data-s={p.status ?? "new"}>{statusText(p)}</span>
-                      <em>Actions</em>
-                    </span>
-                  </button>
-                ))}
-              </Carousel>
-            )}
-          </section>
-        );
-      })}
-      <ActionSheet paper={chosen} classmates={classmates} onClose={() => setOpenId(null)} />
+      <Shelf kind="question_paper" papers={papers} onOpen={open} />
+      <Shelf kind="study_material" papers={papers} onOpen={open} />
+      <ActionSheet paper={chosen} classmates={classmates} onClose={close} />
     </>
   );
 }
+
+const Shelf = memo(function Shelf({ kind, papers, onOpen }: { kind: StudentPaper["kind"]; papers: StudentPaper[]; onOpen: (id: string) => void }) {
+  const list = papers.filter((p) => p.kind === kind);
+  const done = list.filter((p) => p.status === "completed").length;
+  const title = kind === "question_paper" ? "Question Papers" : "Study Materials";
+  return (
+    <section className="hs-section">
+      <header>
+        <h2>{title}</h2>
+        <p>{list.length ? `${done} of ${list.length} completed` : "None yet"}</p>
+      </header>
+      {list.length === 0 ? (
+        <p className="hs-empty">Hitesh Sir hasn&apos;t added any {title.toLowerCase()} to this subject yet.</p>
+      ) : (
+        <Carousel label={title} variant="resource" start={Math.max(0, list.findIndex((p) => p.status !== "completed"))}>
+          {list.map((p) => (
+            <button key={p.id} type="button" className="hs-res" data-kind={p.kind} onClick={() => onOpen(p.id)} aria-haspopup="dialog">
+              <span className="hs-kind">{KIND[p.kind]}</span>
+              <h3>{p.title}</h3>
+              <span className="hs-res-meta">Added {date(p.created_at)} · {formatBytes(p.file_size)}</span>
+              <span className="hs-status">
+                <span className="hs-dot" data-s={p.status ?? "new"}>{statusText(p)}</span>
+                <em>Actions</em>
+              </span>
+            </button>
+          ))}
+        </Carousel>
+      )}
+    </section>
+  );
+});
 
 function ActionSheet({ paper, classmates, onClose }: { paper: StudentPaper | null; classmates: number; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);

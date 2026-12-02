@@ -18,7 +18,7 @@ export default async function AdminOverviewPage() {
   const { profile } = await requireAdmin();
   const supabase = await createClient();
 
-  const [students, pending, { data: subjectRows }, { data: paperRows }, { data: statRows }, leaderboard, board] = await Promise.all([
+  const [students, pending, { data: subjectRows }, { data: paperRows }, { data: statRows }, leaderboard, board, cardsBundle] = await Promise.all([
     supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "student").eq("status", "active"),
     supabase.from("applications").select("id", { count: "exact", head: true }).eq("status", "pending"),
     supabase.from("subjects").select("id, name").order("name"),
@@ -26,10 +26,10 @@ export default async function AdminOverviewPage() {
     supabase.rpc("get_paper_stats"),
     loadLeaderboards(),
     loadAccoladeBoard(),
+    loadCards(),
   ]);
 
   const studentCount = students.count ?? 0;
-  const cardsBundle = await loadCards(board);
   const pendingCount = pending.count ?? 0;
   const subjects = (subjectRows ?? []) as { id: string; name: string }[];
   const papers = (paperRows ?? []) as unknown as PaperRow[];

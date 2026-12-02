@@ -33,7 +33,7 @@ const steps = [
 export default function HomePage() {
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="sticky top-0 z-20 border-b border-ink-200/60 bg-paper/85 backdrop-blur">
+      <header className="sticky top-0 z-20 border-b border-ink-200/60 bg-paper/95">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
           <Logo />
           <nav className="flex items-center gap-2">
