@@ -5,7 +5,7 @@ import { EmptyState, PageHeader, ProgressBar, StatCard } from "@/components/ui";
 import { percent } from "@/lib/format";
 import { loadStudentData } from "../data";
 import { PaperCard } from "../paper-card";
-import { loadLeaderboard } from "@/lib/leaderboard";
+import { loadLeaderboards } from "@/lib/leaderboard";
 import { Leaderboard } from "@/components/leaderboard";
 import { heldOnly, loadAccoladeBoard } from "@/lib/accolades/display";
 import { badgeTokens } from "@/lib/accolades/enigma";
@@ -24,7 +24,7 @@ export default async function DashboardPage({
   const query = q.trim().toLowerCase();
   const [{ subjects, allPapers, summary }, leaderboard, board] = await Promise.all([
     loadStudentData(user.id),
-    loadLeaderboard(),
+    loadLeaderboards(),
     loadAccoladeBoard(),
   ]);
   const classmates = Math.max(0, summary.students - 1);
@@ -101,9 +101,7 @@ export default async function DashboardPage({
           </section>
 
           <Leaderboard
-            rows={leaderboard.rows}
-            recent={leaderboard.recent}
-            totalPapers={summary.total}
+            boards={leaderboard}
             currentUserId={user.id}
             accolades={heldOnly(board)}
             badgeTokens={badgeTokens(user.id, heldOnly(board))}

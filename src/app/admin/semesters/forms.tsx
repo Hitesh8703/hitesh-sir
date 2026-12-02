@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { FormAlert, SubmitButton } from "@/components/form-bits";
-import { createTerm, saveStudentTerms, saveTermSubjects } from "./actions";
+import { createTerm, saveStudentTerms, saveTermCohort, saveTermDetails, saveTermSubjects } from "./actions";
 
 type Option = { id: string; name: string };
 
@@ -91,6 +91,61 @@ export function StudentTermsForm({
       </ul>
       <FormAlert state={state} />
       <SubmitButton className="btn btn-primary btn-sm" pendingText="Saving…">Save semesters</SubmitButton>
+    </form>
+  );
+}
+
+export function TermDetailsForm({ id, name, description, startsOn, endsOn, finished, begun }: { id: string; name: string; description: string; startsOn: string; endsOn: string; finished: boolean; begun: boolean }) {
+  const [state, action] = useActionState(saveTermDetails, null);
+  return (
+    <form action={action} className="grid gap-3 sm:grid-cols-2">
+      <input type="hidden" name="termId" value={id} />
+      <label className="label">
+        Name
+        <input name="name" required maxLength={80} defaultValue={name} className="input mt-1" />
+      </label>
+      <label className="label">
+        Description (optional)
+        <input name="description" maxLength={300} defaultValue={description} className="input mt-1" />
+      </label>
+      {!finished && (
+        <>
+          <label className="label">
+            Start date (India time)
+            <input type="date" name="startsOn" defaultValue={startsOn} className="input mt-1" />
+            <span className="mt-1 block text-xs font-normal text-ink-500">{begun ? "Already begun." : "Begins by itself at 12:00 AM on this day."}</span>
+          </label>
+          <label className="label">
+            End date (optional)
+            <input type="date" name="endsOn" defaultValue={endsOn} className="input mt-1" />
+            <span className="mt-1 block text-xs font-normal text-ink-500">Last day that counts. Empty: runs until the next one begins.</span>
+          </label>
+        </>
+      )}
+      <div className="space-y-2 sm:col-span-2">
+        <FormAlert state={state} />
+        <SubmitButton className="btn btn-outline btn-sm" pendingText="Saving…">Save details</SubmitButton>
+      </div>
+    </form>
+  );
+}
+
+export function TermCohortForm({ termId, students, chosen }: { termId: string; students: Option[]; chosen: string[] }) {
+  const [state, action] = useActionState(saveTermCohort, null);
+  return (
+    <form action={action} className="space-y-3">
+      <input type="hidden" name="termId" value={termId} />
+      <p className="text-sm text-ink-600">Tick who takes part. If nobody is ticked, everyone in the outgoing semester continues automatically.</p>
+      <div className="flex flex-wrap gap-2">
+        {students.map((s) => (
+          <label key={s.id} className="flex cursor-pointer items-center gap-2 rounded-lg border border-ink-200 px-3 py-1.5 text-sm has-checked:border-gold-400 has-checked:bg-gold-100/60">
+            <input type="checkbox" name="student" value={s.id} defaultChecked={chosen.includes(s.id)} className="accent-gold-600" />
+            {s.name}
+          </label>
+        ))}
+      </div>
+      <FormAlert state={state} />
+      <SubmitButton className="btn btn-outline btn-sm" pendingText="Saving…">Save students</SubmitButton>
     </form>
   );
 }

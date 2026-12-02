@@ -4,6 +4,7 @@ import type { AccoladeBoard } from "@/lib/accolades/display";
 import { CARD_CLASSES, classFor, formatSerial, type CardClass } from "./art";
 import type { StudentCardData } from "@/components/student-card";
 import { RARITY_RANK } from "@/lib/accolades/types";
+import { loadLeaderboards } from "@/lib/leaderboard";
 
 /*
  * Student identity cards — trusted server code only.
@@ -98,11 +99,20 @@ export async function loadCards(board: AccoladeBoard): Promise<CardsBundle> {
   if (!board.installed) return empty;
   try {
     const db = createAdminClient();
-    const [{ data: cardRows, error }, { data: rows }] = await Promise.all([
+    const [boards, { data: people }, { data: apps }, { data: cardRows, error }, { data: rows }] = await Promise.all([
+      loadLeaderboards(),
+      db.from("profiles").select("id, created_at").eq("role", "student"),
+      db.from("applications").select("student_id, reviewed_at").eq("status", "approved").not("student_id", "is", null),
       db.from("student_cards").select("student_id, serial_no, card_class, seen_class"),
       db.from("student_accolades").select("student_id, accolade_id"),
     ]);
     if (error) return empty;
+    // Joining date: the moment Hitesh Sir approved the student (accounts are created on approval).
+    const joined = new Map(((people ?? []) as { id: string; created_at: string }[]).map((p) => [p.id, p.created_at]));
+    for (const a of (apps ?? []) as { student_id: string; reviewed_at: string | null }[]) {
+      if (a.reviewed_at && joined.has(a.student_id)) joined.set(a.student_id, a.reviewed_at);
+    }
+    const semesterRows = boards.semester?.rows ?? [];
     const distinct = new Map<string, Set<string>>();
     for (const r of (rows ?? []) as { student_id: string; accolade_id: string }[]) {
       if (!distinct.has(r.student_id)) distinct.set(r.student_id, new Set());
@@ -115,22 +125,27 @@ export async function loadCards(board: AccoladeBoard): Promise<CardsBundle> {
       const list = board.cards[card.student_id] ?? [];
       const ever = (id: string) => list.some((c) => c.id === id && c.everEarned);
       const held = (id: string) => list.some((c) => c.id === id && c.held);
+      // The three rarest accolade types ever genuinely earned, by the live rarity. A revoked
+      // permanent award (taken back by Hitesh) was not genuine; a lost dynamic one still counts.
       const medals = list
-        .filter((c) => c.everEarned && c.primaryType !== "just_for_fun")
+        .filter((c) => c.everEarned && (c.held || c.kind === "dynamic"))
         .sort((a, b) =>
           RARITY_RANK[b.rarity] - RARITY_RANK[a.rarity] ||
-          Number(b.held) - Number(a.held) ||
-          (b.lastEarnedAt ?? "").localeCompare(a.lastEarnedAt ?? ""),
+          (a.ownershipPct ?? 101) - (b.ownershipPct ?? 101) ||
+          (a.firstEarnedAt ?? "").localeCompare(b.firstEarnedAt ?? "") ||
+          a.id.localeCompare(b.id),
         )
         .slice(0, 3)
-        .map((c) => ({ id: c.id, name: c.name, artwork: c.artwork }));
+        .map((c) => ({ id: c.id, name: c.name, artwork: c.artwork, rarity: c.rarity }));
+      const at = semesterRows.findIndex((r) => r.id === card.student_id);
       const m = board.metrics[card.student_id];
       out[card.student_id] = {
         studentId: card.student_id,
         name: student.name,
         serial: formatSerial(card.serial_no),
         cls: card.card_class,
-        rank: student.rank,
+        rank: at >= 0 ? at + 1 : null,
+        joinedAt: joined.get(card.student_id) ?? null,
         papers: m?.completedQP ?? 0,
         materials: m?.completedSM ?? 0,
         distinct: distinct.get(card.student_id)?.size ?? 0,
@@ -141,7 +156,7 @@ export async function loadCards(board: AccoladeBoard): Promise<CardsBundle> {
           flame: ever("on-fire") || ever("unstoppable"),
           trailblazer: ever("trailblazer"),
         },
-        crown: student.rank === 1 && (m?.viewedAll ?? 0) > 0,
+        crown: at === 0 && semesterRows[0].viewed > 0,
         secret: held("enigma"),
         seenClass: (card.seen_class as CardClass | null) ?? null,
       };

@@ -60,6 +60,7 @@ export async function approveApplication(
     .update({ full_name: app.full_name, must_change_password: true, status: "active" })
     .eq("id", created.user.id);
   // New students join the current semester (no-op before semesters are set up).
+  await admin.rpc("apply_due_semesters"); // a semester whose start date has arrived
   const { data: term } = await admin.from("academic_terms").select("id").eq("is_current", true).maybeSingle<{ id: string }>();
   if (term) await admin.from("profiles").update({ term_id: term.id }).eq("id", created.user.id);
   await supabase.from("applications").update({ student_id: created.user.id }).eq("id", id);

@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { EmptyState, PageHeader, ProgressBar, StatCard } from "@/components/ui";
 import { percent } from "@/lib/format";
 import type { PaperStat } from "@/lib/types";
-import { loadLeaderboard } from "@/lib/leaderboard";
+import { loadLeaderboards } from "@/lib/leaderboard";
 import { Leaderboard } from "@/components/leaderboard";
 import { heldOnly, loadAccoladeBoard } from "@/lib/accolades/display";
 import { loadCards } from "@/lib/cards/server";
@@ -24,7 +24,7 @@ export default async function AdminOverviewPage() {
     supabase.from("subjects").select("id, name").order("name"),
     supabase.from("papers").select("id, title, subject_id, subjects(name)"),
     supabase.rpc("get_paper_stats"),
-    loadLeaderboard(),
+    loadLeaderboards(),
     loadAccoladeBoard(),
   ]);
 
@@ -112,7 +112,7 @@ export default async function AdminOverviewPage() {
         </dl>
       </section>
 
-      <Leaderboard rows={leaderboard.rows} recent={leaderboard.recent} totalPapers={papers.length} accolades={heldOnly(board)}
+      <Leaderboard boards={leaderboard} accolades={heldOnly(board)}
         cards={cardsBundle.cards}
       />
 

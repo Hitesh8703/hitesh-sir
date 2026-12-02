@@ -59,7 +59,7 @@ export const CLASS_STYLE: Record<CardClass, ClassStyle> = {
 };
 
 const W = 300;
-const H = 420;
+const H = 470;
 const CX = 150;
 const CY = 152;
 const f = (n: number) => n.toFixed(1);
@@ -73,7 +73,7 @@ const star = (n: number, R: number, r: number, off = -Math.PI / 2, cx = CX, cy =
 export const shell = (d: number, c = 18) =>
   `M${c + d},${d} H${W - c - d} L${W - d},${c + d} V${H - c - d} L${W - c - d},${H - d} H${c + d} L${d},${H - c - d} V${c + d} Z`;
 const core = () => `M78,62 H222 L246,86 V214 L222,238 H78 L54,214 V86 Z`;
-const DECK = `M30,248 H270 L280,258 V344 L270,354 H30 L20,344 V258 Z`;
+const DECK = `M30,248 H270 L280,258 V394 L270,404 H30 L20,394 V258 Z`;
 const CORNERS: [number, number, number][] = [[0, 0, 0], [W, 0, 90], [W, H, 180], [0, H, 270]];
 
 function defs(p: string, c: ClassStyle, cls: CardClass) {
@@ -165,10 +165,10 @@ function texture(p: string, cls: CardClass) {
       circ += `<path d="${d}" fill="none" stroke="#3b3a55" stroke-width="1"/><circle cx="${x}" cy="${y}" r="1.6" fill="#55547a"/>`;
     }
     let tr = "";
-    for (let i = 0; i < 7; i++) { const x = 30 + i * 40; tr += `<path class="hsc-trace" d="M${x},0 V${60 + i * 20} H${x + 30} V420" fill="none" stroke="url(#${p}-holo)" stroke-width="1.4" style="animation-delay:-${(i * 0.6).toFixed(1)}s"/>`; }
+    for (let i = 0; i < 7; i++) { const x = 30 + i * 40; tr += `<path class="hsc-trace" d="M${x},0 V${60 + i * 20} H${x + 30} V470" fill="none" stroke="url(#${p}-holo)" stroke-width="1.4" style="animation-delay:-${(i * 0.6).toFixed(1)}s"/>`; }
     // Second holographic plane: a fine reflective lattice above the circuitry.
     let lat = "";
-    for (let i = -8; i < 30; i++) lat += `<path d="M${i * 15},0 L${i * 15 + 210},420" />`;
+    for (let i = -8; i < 30; i++) lat += `<path d="M${i * 15},0 L${i * 15 + 210},470" />`;
     s += `<g>${circ}</g><g fill="none" stroke="url(#${p}-holo)" stroke-width=".35" opacity=".22">${lat}</g><g>${tr}</g>`;
   }
   if (cls === "obsidian") {
@@ -422,17 +422,17 @@ function emblem(p: string, cls: CardClass) {
 function ornament(p: string, cls: CardClass) {
   let s = "";
   if (cls === "bronze") {
-    for (const [x, y] of [[26, 30], [274, 30], [26, 390], [274, 390], [26, 210], [274, 210]]) s += `<circle cx="${x}" cy="${y}" r="5" fill="url(#${p}-metal)" stroke="#1c120a" stroke-width="1"/><path d="M${x - 3},${y} H${x + 3} M${x},${y - 3} V${y + 3}" stroke="#1c120a" stroke-width="1.2"/>`;
+    for (const [x, y] of [[26, 30], [274, 30], [26, 440], [274, 440], [26, 210], [274, 210]]) s += `<circle cx="${x}" cy="${y}" r="5" fill="url(#${p}-metal)" stroke="#1c120a" stroke-width="1"/><path d="M${x - 3},${y} H${x + 3} M${x},${y - 3} V${y + 3}" stroke="#1c120a" stroke-width="1.2"/>`;
     let hz = "";
-    for (let i = 0; i < 18; i++) hz += `<path d="M${70 + i * 9},361 l6,0 l-6,8 l-6,0 Z" fill="${i % 2 ? "#e8a25c" : "#1a1410"}" opacity=".8"/>`;
+    for (let i = 0; i < 18; i++) hz += `<path d="M${70 + i * 9},407 l6,0 l-6,8 l-6,0 Z" fill="${i % 2 ? "#e8a25c" : "#1a1410"}" opacity=".8"/>`;
     s += `<g>${hz}</g>`;
   }
   if (cls === "silver") {
     s += `<path d="${shell(19, 12)}" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width=".5"/>`;
-    for (const [x, y, r] of [[22, 22, 0], [278, 22, 90], [278, 398, 180], [22, 398, 270]]) s += `<path d="M0,0 h22 M0,0 v22 M4,4 h12 M4,4 v12" transform="translate(${x},${y}) rotate(${r})" stroke="#fff" stroke-width="1" fill="none"/>`;
+    for (const [x, y, r] of [[22, 22, 0], [278, 22, 90], [278, 448, 180], [22, 448, 270]]) s += `<path d="M0,0 h22 M0,0 v22 M4,4 h12 M4,4 v12" transform="translate(${x},${y}) rotate(${r})" stroke="#fff" stroke-width="1" fill="none"/>`;
   }
   if (cls === "gold") {
-    for (const [x, y, r] of [[16, 16, 0], [284, 16, 90], [284, 404, 180], [16, 404, 270]]) s += `<g transform="translate(${x},${y}) rotate(${r})"><path d="M0,0 h34 v4 h-30 v30 h-4 Z" fill="url(#${p}-metal)"/><path d="M8,8 h20 v3 h-17 v17 h-3 Z" fill="url(#${p}-metal)" opacity=".85"/><circle cx="16" cy="16" r="2.6" fill="#fff3c4"/></g>`;
+    for (const [x, y, r] of [[16, 16, 0], [284, 16, 90], [284, 454, 180], [16, 454, 270]]) s += `<g transform="translate(${x},${y}) rotate(${r})"><path d="M0,0 h34 v4 h-30 v30 h-4 Z" fill="url(#${p}-metal)"/><path d="M8,8 h20 v3 h-17 v17 h-3 Z" fill="url(#${p}-metal)" opacity=".85"/><circle cx="16" cy="16" r="2.6" fill="#fff3c4"/></g>`;
     s += `<path d="M150,236 l10,10 -10,10 -10,-10 Z" fill="url(#${p}-metal)" stroke="#3b2705"/>`;
   }
   if (cls === "diamond") {
@@ -440,7 +440,7 @@ function ornament(p: string, cls: CardClass) {
     s += `<path d="${shell(1.5)}" fill="none" stroke="#ff7ad9" stroke-opacity=".35" stroke-width="1" transform="translate(-.8,0)"/><path d="${shell(1.5)}" fill="none" stroke="#8affd1" stroke-opacity=".35" stroke-width="1" transform="translate(.8,0)"/>`;
   }
   if (cls === "mythic") {
-    for (const [x, y, r] of [[18, 18, 0], [282, 18, 90], [282, 402, 180], [18, 402, 270]]) s += `<g transform="translate(${x},${y}) rotate(${r})"><path d="M0,0 C18,0 26,6 30,18 M0,0 C0,18 6,26 18,30" stroke="#f7d77a" stroke-width="1.6" fill="none"/><path d="M6,6 C16,6 20,10 22,18 M6,6 C6,16 10,20 18,22" stroke="#f7d77a" stroke-width=".8" fill="none" opacity=".8"/><circle cx="6" cy="6" r="2.4" fill="#fff3c4"/></g>`;
+    for (const [x, y, r] of [[18, 18, 0], [282, 18, 90], [282, 452, 180], [18, 452, 270]]) s += `<g transform="translate(${x},${y}) rotate(${r})"><path d="M0,0 C18,0 26,6 30,18 M0,0 C0,18 6,26 18,30" stroke="#f7d77a" stroke-width="1.6" fill="none"/><path d="M6,6 C16,6 20,10 22,18 M6,6 C6,16 10,20 18,22" stroke="#f7d77a" stroke-width=".8" fill="none" opacity=".8"/><circle cx="6" cy="6" r="2.4" fill="#fff3c4"/></g>`;
     s += `<path d="${shell(1.5)} ${shell(14, 14)}" fill="url(#${p}-holo)" fill-rule="evenodd" opacity=".28"/>`;
   }
   if (cls === "obsidian") {
@@ -482,11 +482,11 @@ function ornament(p: string, cls: CardClass) {
     // Triple frame (black chrome, gold inlay, platinum band), crowned corners and crests.
     s += `<path d="${shell(16.5, 13)} ${shell(20, 12)}" fill="url(#${p}-plat)" fill-rule="evenodd"/><path d="${shell(12.4, 14)}" fill="none" stroke="url(#${p}-gold)" stroke-width="1.4"/><path d="${shell(21.5, 11)}" fill="none" stroke="url(#${p}-gold)" stroke-opacity=".6" stroke-width=".5"/>`;
     for (const [x, y, r] of CORNERS) s += `<g transform="translate(${x},${y}) rotate(${r})"><path d="M14,14 h50 l-6,6 h-38 v38 l-6,6 Z" fill="url(#${p}-gold)" stroke="#000" stroke-width=".5"/><path d="M26,40 L26,30 L31,34 L35,26 L39,34 L44,30 L44,40 Z" transform="rotate(-45 35 33) translate(-2,-2)" fill="url(#${p}-plat)" stroke="#000" stroke-width=".4"/></g>`;
-    for (const [y, d] of [[22, 1], [398, -1]] as const) s += `<path d="M132,${y} L150,${y - d * 10} L168,${y} L150,${y + d * 6} Z" fill="url(#${p}-gold)" stroke="#000" stroke-width=".5"/><path d="M142,${y} L150,${y - d * 5} L158,${y} L150,${y + d * 3} Z" fill="url(#${p}-prism)"/>`;
+    for (const [y, d] of [[22, 1], [448, -1]] as const) s += `<path d="M132,${y} L150,${y - d * 10} L168,${y} L150,${y + d * 6} Z" fill="url(#${p}-gold)" stroke="#000" stroke-width=".5"/><path d="M142,${y} L150,${y - d * 5} L158,${y} L150,${y + d * 3} Z" fill="url(#${p}-prism)"/>`;
     for (let i = 0; i < 9; i++) for (const x of [25, 275]) s += `<path d="M${x - 3},${84 + i * 18} H${x + 3}" stroke="url(#${p}-gold)" stroke-width="${i % 4 ? 1 : 2}"/>`;
     // Gold studs set into the platinum band.
-    for (let y = 48; y <= 372; y += 18) for (const x of [18.2, 281.8]) s += `<circle cx="${x}" cy="${y}" r=".9" fill="#fff1c2"/>`;
-    for (let x = 44; x <= 256; x += 18) if (x < 124 || x > 176) for (const y of [18.2, 401.8]) s += `<circle cx="${x}" cy="${y}" r=".9" fill="#fff1c2"/>`;
+    for (let y = 48; y <= 422; y += 18) for (const x of [18.2, 281.8]) s += `<circle cx="${x}" cy="${y}" r=".9" fill="#fff1c2"/>`;
+    for (let x = 44; x <= 256; x += 18) if (x < 124 || x > 176) for (const y of [18.2, 451.8]) s += `<circle cx="${x}" cy="${y}" r=".9" fill="#fff1c2"/>`;
   }
   return s;
 }
@@ -503,21 +503,21 @@ function architecture(p: string, cls: CardClass) {
     // Machined scale along the stats deck.
     const n = 8 + t * 2;
     let ticks = "";
-    for (let i = 0; i <= n; i++) { const x = 36 + (i * 228) / n; ticks += `<path d="M${f(x)},251 V${i % 4 ? 254 : 256} M${f(x)},351 V${i % 4 ? 348 : 346}"/>`; }
+    for (let i = 0; i <= n; i++) { const x = 36 + (i * 228) / n; ticks += `<path d="M${f(x)},251 V${i % 4 ? 254 : 256} M${f(x)},401 V${i % 4 ? 398 : 396}"/>`; }
     s += `<g stroke="${c.metal[2]}" stroke-opacity=".45" stroke-width=".5">${ticks}</g>`;
   }
   if (t >= 4) for (const [x, y, r] of CORNERS) s += `<path d="M1.5,19.5 L19.5,1.5 L23,5 L5,23 Z" transform="translate(${x},${y}) rotate(${r})" fill="#ffffff" opacity=".12"/>`;
   if (t >= 5) s += `<path d="${core()}" fill="none" stroke="${c.metal[2]}" stroke-opacity=".3" stroke-width=".5" transform="translate(150 150) scale(1.035) translate(-150 -150)"/>`;
   if (t >= 6) {
-    s += `<path d="M30,248 L20,258 M270,248 L280,258 M30,354 L20,344 M270,354 L280,344" stroke="${c.accent}" stroke-width="1.2"/>`;
+    s += `<path d="M30,248 L20,258 M270,248 L280,258 M30,404 L20,394 M270,404 L280,394" stroke="${c.accent}" stroke-width="1.2"/>`;
     for (const [x, y] of [[54, 86], [246, 86], [54, 214], [246, 214], [78, 62], [222, 62], [78, 238], [222, 238]]) s += `<circle cx="${x}" cy="${y}" r="1.7" fill="${c.accent}"/>`;
   }
   if (t >= 7) {
     // Side gauges: one lit segment per class reached beyond Mythic.
     for (let i = 0; i < 6; i++) for (const x of [44, 252]) s += `<rect x="${x}" y="${116 + i * 12}" width="4" height="8" fill="${i < t - 5 ? c.accent : c.metal[4]}" opacity="${i < t - 5 ? 0.9 : 0.5}"/>`;
   }
-  if (t >= 8) s += `<path d="M34,252 H266 L274,260 V342 L266,350 H34 L26,342 V260 Z" fill="none" stroke="${c.metal[2]}" stroke-opacity=".35" stroke-width=".5"/>`;
-  if (t >= 9) for (const [x, y] of [[30, 256], [270, 256], [30, 346], [270, 346]]) s += `<circle cx="${x}" cy="${y}" r="2.6" fill="url(#${p}-metal)" stroke="#000" stroke-width=".4"/><path d="M${x - 1.6},${y - 1.6} L${x + 1.6},${y + 1.6}" stroke="#000" stroke-width=".6"/>`;
+  if (t >= 8) s += `<path d="M34,252 H266 L274,260 V392 L266,400 H34 L26,392 V260 Z" fill="none" stroke="${c.metal[2]}" stroke-opacity=".35" stroke-width=".5"/>`;
+  if (t >= 9) for (const [x, y] of [[30, 256], [270, 256], [30, 396], [270, 396]]) s += `<circle cx="${x}" cy="${y}" r="2.6" fill="url(#${p}-metal)" stroke="#000" stroke-width=".4"/><path d="M${x - 1.6},${y - 1.6} L${x + 1.6},${y + 1.6}" stroke="#000" stroke-width=".6"/>`;
   if (t >= 10) s += `<path d="${shell(6.2, 16.5)}" fill="none" stroke="${c.accent}" stroke-opacity=".45" stroke-width=".4"/>`;
   return s;
 }
@@ -534,20 +534,20 @@ function frame(p: string, cls: CardClass, serial: string, deco: Decorations) {
     <path d="${core()}" fill="rgba(0,0,0,.35)" stroke="url(#${p}-metal)" stroke-width="3"/>
     <path d="${core()}" fill="none" stroke="${c.metal[2]}" stroke-opacity=".35" stroke-width=".8" transform="translate(0,1.2)"/>
     <path d="${DECK}" fill="rgba(0,0,0,.42)" stroke="url(#${p}-metal)" stroke-width="1.4"/>
-    <path d="M44,292 H256" stroke="${c.metal[2]}" stroke-opacity=".35" stroke-width=".6"/>
-    <path d="M120,0 L128,8 H172 L180,0" fill="${c.metal[5]}"/><path d="M120,420 L128,412 H172 L180,420" fill="${c.metal[5]}"/>`;
+    <path d="M44,299 H256" stroke="${c.metal[2]}" stroke-opacity=".35" stroke-width=".6"/>
+    <path d="M120,0 L128,8 H172 L180,0" fill="${c.metal[5]}"/><path d="M120,470 L128,462 H172 L180,470" fill="${c.metal[5]}"/>`;
   const mt = `HITESH SIR · ACADEMIC COLLECTIBLE · SERIES 01 · ${c.name} CLASS · ${c.code} · NO. HS-26-${serial} · `;
   s += `<path id="${p}-mt" d="${shell(8.2, 16)}" fill="none"/><text font-family="var(--font-card-mono), monospace" font-size="4.3" letter-spacing="1.1" fill="${c.metal[5]}" opacity=".85"><textPath href="#${p}-mt">${mt.repeat(4)}</textPath></text>`;
   s += architecture(p, cls) + ornament(p, cls);
   // Accolade ornaments: five subject pips, exceptional seals, streak flame, trailblazer tick.
-  s += `<g>${deco.subjectPips.map((lit, i) => `<rect x="${118 + i * 14}" y="406" width="8" height="3" fill="${lit ? c.hi : c.metal[5]}" opacity="${lit ? 1 : 0.6}"/>`).join("")}</g>`;
-  const sealAt: [number, number][] = [[38, 262], [262, 262], [150, 262]];
+  s += `<g>${deco.subjectPips.map((lit, i) => `<rect x="${118 + i * 14}" y="456" width="8" height="3" fill="${lit ? c.hi : c.metal[5]}" opacity="${lit ? 1 : 0.6}"/>`).join("")}</g>`;
+  const sealAt: [number, number][] = [[68, 453], [86, 453], [232, 453]];
   for (let i = 0; i < Math.min(3, deco.seals); i++) {
     const [x, y] = sealAt[i];
     s += `<circle cx="${x}" cy="${y}" r="5.5" fill="none" stroke="#f7d77a" stroke-width="1"/><path d="M${x},${y - 3.5} l1,2.5 2.7,.2 -2,1.8 .6,2.6 -2.3,-1.4 -2.3,1.4 .6,-2.6 -2,-1.8 2.7,-.2 Z" fill="#f7d77a"/>`;
   }
-  if (deco.flame) s += `<path d="M36,338 c0,-6 5,-7 4,-12 c4,3 6,7 5,11 c-1,4 -9,5 -9,1 Z" fill="#ff8a3d" opacity=".9"/>`;
-  if (deco.trailblazer) s += `<g transform="translate(258,332)"><circle r="5" fill="none" stroke="${c.hi}" stroke-width=".9"/><path d="M0,-4 L1.5,0 L0,4 L-1.5,0 Z" fill="${c.hi}"/></g>`;
+  if (deco.flame) s += `<path transform="translate(160,120)" d="M36,338 c0,-6 5,-7 4,-12 c4,3 6,7 5,11 c-1,4 -9,5 -9,1 Z" fill="#ff8a3d" opacity=".9"/>`;
+  if (deco.trailblazer) s += `<g transform="translate(216,453)"><circle r="5" fill="none" stroke="${c.hi}" stroke-width=".9"/><path d="M0,-4 L1.5,0 L0,4 L-1.5,0 Z" fill="${c.hi}"/></g>`;
   return s;
 }
 
@@ -566,19 +566,19 @@ export function frameSvg(p: string, cls: CardClass, serial: string, deco: Decora
 export const FOIL_MASK: Record<Foil, string> = {
   dots: "radial-gradient(circle, #000 1.4px, transparent 1.6px)",
   lines: "repeating-linear-gradient(0deg, #000 0 1px, transparent 1px 3px)",
-  rays: "repeating-conic-gradient(from 0deg at 50% 36%, #000 0 2.2deg, transparent 2.2deg 7.5deg)",
+  rays: "repeating-conic-gradient(from 0deg at 50% 32.3%, #000 0 2.2deg, transparent 2.2deg 7.5deg)",
   facets: "linear-gradient(60deg, #000 25%, transparent 25% 50%, #000 50% 75%, transparent 75%)",
   full: "linear-gradient(#000, #000)",
-  shards: "repeating-conic-gradient(from 7deg at 50% 36%, #000 0 1.1deg, transparent 1.1deg 9deg, #000 9deg 9.6deg, transparent 9.6deg 17deg)",
+  shards: "repeating-conic-gradient(from 7deg at 50% 32.3%, #000 0 1.1deg, transparent 1.1deg 9deg, #000 9deg 9.6deg, transparent 9.6deg 17deg)",
   stars: "radial-gradient(circle, #000 .8px, transparent 1.1px)",
-  nacre: "repeating-radial-gradient(ellipse 120% 80% at 50% 36%, #000 0 1px, transparent 1px 5px)",
-  guilloche: "repeating-radial-gradient(circle at 50% 36%, #000 0 .7px, transparent .7px 3.2px)",
+  nacre: "repeating-radial-gradient(ellipse 120% 80% at 50% 32.3%, #000 0 1px, transparent 1px 5px)",
+  guilloche: "repeating-radial-gradient(circle at 50% 32.3%, #000 0 .7px, transparent .7px 3.2px)",
   prism: "linear-gradient(60deg, #000 25%, transparent 25% 50%, #000 50% 75%, transparent 75%)",
-  apex: "repeating-conic-gradient(from 0deg at 50% 36%, #000 0 .9deg, transparent .9deg 3.75deg)",
+  apex: "repeating-conic-gradient(from 0deg at 50% 32.3%, #000 0 .9deg, transparent .9deg 3.75deg)",
 };
 
 export const FRAME_MASK = `url("data:image/svg+xml;utf8,${encodeURIComponent(
-  `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 420' preserveAspectRatio='none'><path fill-rule='evenodd' d='${shell(0)} ${shell(14, 14)}'/><path d='${core()}' fill='none' stroke='black' stroke-width='4'/><path d='${DECK}' fill='none' stroke='black' stroke-width='3'/></svg>`,
+  `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 470' preserveAspectRatio='none'><path fill-rule='evenodd' d='${shell(0)} ${shell(14, 14)}'/><path d='${core()}' fill='none' stroke='black' stroke-width='4'/><path d='${DECK}' fill='none' stroke='black' stroke-width='3'/></svg>`,
 )}")`;
 
 export const formatSerial = (n: number) => String(n).padStart(4, "0");

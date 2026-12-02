@@ -4,21 +4,27 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { EmptyState, PageHeader } from "@/components/ui";
 import { SubmitButton } from "@/components/form-bits";
 import { closeTerm, makeTermCurrent, setSubjectArchived } from "./actions";
-import { NewTermForm, StudentTermsForm, TermSubjectsForm } from "./forms";
+import { NewTermForm, StudentTermsForm, TermCohortForm, TermDetailsForm, TermSubjectsForm } from "./forms";
+import { loadLeaderboards } from "@/lib/leaderboard";
 
 export const metadata: Metadata = { title: "Semesters" };
 
-type Term = { id: string; name: string; is_current: boolean; created_at: string; closed_at: string | null };
+type Term = { id: string; name: string; is_current: boolean; created_at: string; closed_at: string | null; description: string; starts_at: string | null; ends_at: string | null; begun_at: string | null; finalized_at: string | null };
+
+/** India-time date for a date input; end dates are stored as the following midnight. */
+const dateInput = (iso: string | null, end = false) => (iso ? new Date(Date.parse(iso) - (end ? 1 : 0)).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }) : "");
 
 export default async function SemestersPage() {
   await requireAdmin();
   const db = createAdminClient();
-  const [terms, termSubjects, subjects, students, log] = await Promise.all([
-    db.from("academic_terms").select("id, name, is_current, created_at, closed_at").order("created_at"),
+  const boards = await loadLeaderboards();
+  const [terms, termSubjects, subjects, students, log, enrollments] = await Promise.all([
+    db.from("academic_terms").select("id, name, is_current, created_at, closed_at, description, starts_at, ends_at, begun_at, finalized_at").order("created_at"),
     db.from("term_subjects").select("term_id, subject_id"),
     db.from("subjects").select("id, name, archived_at").order("name"),
     db.from("profiles").select("id, full_name, term_id").eq("role", "student").eq("status", "active").order("full_name"),
     db.from("accolade_admin_audit").select("id, action, details, created_at").order("id", { ascending: false }).limit(15),
+    db.from("term_enrollments").select("term_id, student_id"),
   ]);
 
   if (terms.error) {
@@ -26,7 +32,7 @@ export default async function SemestersPage() {
       <div className="space-y-8">
         <PageHeader eyebrow="Accolades" title="Semesters" description="Subjects per semester, archived subjects and each student's semester." />
         <EmptyState title="Semesters not set up yet">
-          Run <code>supabase/accolades-4.sql</code> in the Supabase SQL Editor, then reload this page.
+          Run <code>supabase/semesters-1.sql</code> in the Supabase SQL Editor, then reload this page.
         </EmptyState>
       </div>
     );
@@ -57,7 +63,10 @@ export default async function SemestersPage() {
         <ul className="order-2 space-y-4 lg:order-1">
           {termList.map((t) => {
             const chosen = (termSubjects.data ?? []).filter((r) => r.term_id === t.id).map((r) => r.subject_id as string);
-            const count = studentList.filter((s) => (s.term_id ?? current?.id) === t.id).length;
+            const cohort = (enrollments.data ?? []).filter((e) => e.term_id === t.id).map((e) => e.student_id as string);
+            const count = cohort.length;
+            const finished = !!t.closed_at || !!t.finalized_at;
+            const result = boards.finished.find((f) => f.term.id === t.id);
             return (
               <li key={t.id} className="card space-y-4 p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -66,33 +75,56 @@ export default async function SemestersPage() {
                       <p className="font-display text-lg font-semibold">{t.name}</p>
                       {t.is_current && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-800">Current</span>}
                       {t.closed_at && <span className="rounded-full bg-ink-100 px-2 py-0.5 text-xs font-semibold text-ink-700">Closed {fmt(t.closed_at)}</span>}
+                      {t.finalized_at && !t.closed_at && <span className="rounded-full bg-ink-100 px-2 py-0.5 text-xs font-semibold text-ink-700">Finished {fmt(t.finalized_at)}</span>}
+                      {!t.begun_at && <span className="rounded-full bg-gold-200/50 px-2 py-0.5 text-xs font-semibold text-gold-700">{t.starts_at ? `Starts ${fmt(t.starts_at)}` : "Planned"}</span>}
                     </div>
                     <p className="text-xs text-ink-500">{count} student{count === 1 ? "" : "s"} · {chosen.length} subject{chosen.length === 1 ? "" : "s"}</p>
                   </div>
                   {!t.closed_at && (
                     <div className="flex flex-wrap gap-2">
-                      {!t.is_current && (
+                      {!t.is_current && !finished && (
                         <form action={makeTermCurrent}>
                           <input type="hidden" name="termId" value={t.id} />
-                          <SubmitButton className="btn btn-success btn-sm" pendingText="Switching…" confirmMessage={`Make "${t.name}" the current semester? New students will join it.`}>
-                            Make current
+                          <SubmitButton className="btn btn-success btn-sm" pendingText="Switching…" confirmMessage={`Start "${t.name}" now? The current semester's results become final and can never be reopened, its students move over, and the Historical Leaderboard opens. This cannot be undone.`}>
+                            Start now
                           </SubmitButton>
                         </form>
                       )}
-                      <form action={closeTerm}>
+                      {t.begun_at && <form action={closeTerm}>
                         <input type="hidden" name="termId" value={t.id} />
                         <SubmitButton
                           className="btn btn-outline btn-sm"
                           pendingText="Closing…"
-                          confirmMessage={`Close "${t.name}"? Its subject list is frozen for good (accolades already earned stay). This cannot be undone.`}
+                          confirmMessage={`Close "${t.name}"? Its results and subject list become final, and work done until another semester starts is not counted in any leaderboard. This cannot be undone.`}
                         >
                           Close semester
                         </SubmitButton>
-                      </form>
+                      </form>}
                     </div>
                   )}
                 </div>
-                <TermSubjectsForm termId={t.id} subjects={options} chosen={chosen} locked={!!t.closed_at} />
+                <TermDetailsForm id={t.id} name={t.name} description={t.description} startsOn={dateInput(t.starts_at)} endsOn={dateInput(t.ends_at, true)} finished={finished} begun={!!t.begun_at} />
+                <TermSubjectsForm termId={t.id} subjects={options} chosen={chosen} locked={finished} />
+                {!t.begun_at && !finished && (
+                  <details className="rounded-xl border border-ink-200 p-3">
+                    <summary className="cursor-pointer text-sm font-semibold">Students taking part ({count})</summary>
+                    <div className="mt-3">
+                      <TermCohortForm termId={t.id} students={studentList.map((s) => ({ id: s.id, name: s.full_name || "Student" }))} chosen={cohort} />
+                    </div>
+                  </details>
+                )}
+                {result && (
+                  <details className="rounded-xl border border-ink-200 p-3 text-sm">
+                    <summary className="cursor-pointer font-semibold">Final results ({result.rows.length})</summary>
+                    <ol className="mt-2 space-y-1">
+                      {result.rows.map((r, i) => (
+                        <li key={r.id}>
+                          {i + 1}. <strong>{r.name}</strong> · {r.completed} done · {r.viewed} viewed
+                        </li>
+                      ))}
+                    </ol>
+                  </details>
+                )}
               </li>
             );
           })}
@@ -136,7 +168,7 @@ export default async function SemestersPage() {
         <div className="card p-5">
           <StudentTermsForm
             students={studentList.map((s) => ({ id: s.id, name: s.full_name || "Student", termId: s.term_id }))}
-            terms={termList.filter((t) => !t.closed_at || studentList.some((s) => s.term_id === t.id)).map((t) => ({ id: t.id, name: t.name }))}
+            terms={termList.filter((t) => (t.begun_at && !t.finalized_at && !t.closed_at) || studentList.some((s) => s.term_id === t.id)).map((t) => ({ id: t.id, name: t.name }))}
           />
         </div>
       </section>

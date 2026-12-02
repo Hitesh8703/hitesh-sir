@@ -1,9 +1,10 @@
 import Link from "next/link";
-import type { LeaderboardRow, RecentCompletion } from "@/lib/leaderboard";
+import type { Leaderboards, LeaderboardRow } from "@/lib/leaderboard";
 import type { AccoladeCard } from "@/lib/accolades/types";
 import { AccoladeStrip } from "@/components/accolades";
 import { CardPeek } from "@/components/card-peek";
-import type { StudentCardData } from "@/components/student-card";
+import { CardChip, type StudentCardData } from "@/components/student-card";
+import { LeaderboardTabs } from "@/components/leaderboard-tabs";
 import { nameStyleClass } from "@/lib/cards/art";
 
 const MEDALS = ["🥇", "🥈", "🥉"];
@@ -18,87 +19,142 @@ function timeAgo(iso: string) {
   return days === 1 ? "yesterday" : `${days} days ago`;
 }
 
-/** Leaderboard (papers viewed and completed) plus a feed of who completed what recently. */
-export function Leaderboard({
-  rows,
-  recent,
-  totalPapers,
-  currentUserId,
-  accolades = {},
-  badgeTokens,
-  cards,
-}: {
-  rows: LeaderboardRow[];
-  recent: RecentCompletion[];
-  totalPapers: number;
+const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "long", year: "numeric" });
+
+type Shared = {
   currentUserId?: string;
-  /** Accolades each student currently holds (shown as small circles under the name). */
+  /** Accolades each student currently holds (small medals under the name). */
   accolades?: Record<string, AccoladeCard[]>;
   /** Signed one-time tokens per student and accolade (students only). */
   badgeTokens?: Record<string, Record<string, string>>;
-  /** Identity card class per student (display only; never affects ranking). */
+  /** Identity card per student (display only; never affects ranking). */
   cards?: Record<string, StudentCardData>;
-}) {
+};
+
+/** One ranking list. The student's name is the main thing in every row and is never cut off. */
+function RankList({ rows, shared, strips = true }: { rows: LeaderboardRow[]; shared: Shared; strips?: boolean }) {
+  const { currentUserId, accolades = {}, badgeTokens, cards } = shared;
+  if (rows.length === 0) return <p className="mt-4 text-sm text-ink-600">No students yet.</p>;
   return (
-    <section className="grid grid-cols-1 gap-6 lg:grid-cols-[1.4fr_1fr]">
-      <div className="card min-w-0 p-6">
-        <h2 className="font-display text-xl font-semibold">Leaderboard</h2>
-        <p className="text-sm text-ink-600">
-          Ranked by papers completed, then papers viewed. Out of {totalPapers} papers in total.
-        </p>
-        {rows.length === 0 ? (
-          <p className="mt-4 text-sm text-ink-600">No students yet.</p>
-        ) : (
-          <>
-            <div className="mt-5 flex items-center gap-3 px-3 text-xs font-semibold tracking-wide text-ink-500 uppercase">
-              <span className="w-8 shrink-0">#</span>
-              <span className="flex-1">Student</span>
-              <span className="w-12 shrink-0 text-right sm:w-20">Viewed</span>
-              <span className="w-12 shrink-0 text-right sm:w-20"><span className="sm:hidden">Done</span><span className="hidden sm:inline">Completed</span></span>
+    <ol className="mt-4 divide-y divide-ink-100">
+      {rows.map((r, i) => {
+        const me = r.id === currentUserId;
+        const card = cards?.[r.id];
+        const medal = r.completed > 0 || r.viewed > 0 ? MEDALS[i] : undefined;
+        return (
+          <li key={r.id} className={`flex items-start gap-3 px-2 py-3 sm:px-3 ${me ? "rounded-xl bg-gold-200/40 ring-1 ring-gold-300" : ""}`}>
+            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-ink-100 text-sm font-semibold text-ink-700">
+              <span className="sr-only">Rank {i + 1}</span>
+              <span aria-hidden="true">{medal ?? i + 1}</span>
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-0.5">
+                <p className="min-w-0 text-base leading-snug font-semibold wrap-anywhere sm:text-lg">
+                  {card || accolades[r.id] ? (
+                    <Link href={`/accolades?student=${r.id}`} className="hover:underline" title={`See ${r.name}'s accolades`}>
+                      <span className={card ? nameStyleClass(card.cls) : undefined}>{r.name}</span>
+                    </Link>
+                  ) : (
+                    r.name
+                  )}
+                  {me && <span className="ml-1.5 text-xs font-semibold text-gold-700">(you)</span>}
+                </p>
+                <p className="shrink-0 text-sm text-ink-600">
+                  <strong className="font-display text-lg text-emerald-700">{r.completed}</strong> done
+                  <span className="mx-1.5 text-ink-300">·</span>
+                  <strong className="font-display text-lg text-amber-700">{r.viewed}</strong> viewed
+                </p>
+              </div>
+              {card && (
+                <div className="mt-1 flex flex-wrap items-center gap-2.5">
+                  <CardChip cls={card.cls} />
+                  <CardPeek data={card} />
+                </div>
+              )}
+              {strips && <AccoladeStrip cards={accolades[r.id] ?? []} studentName={r.name} size={26} tokens={badgeTokens?.[r.id]} />}
             </div>
-            <ol className="mt-1 space-y-1">
-              {rows.map((r, i) => {
-                const me = r.id === currentUserId;
-                const medal = r.completed > 0 || r.viewed > 0 ? MEDALS[i] : undefined;
-                return (
-                  <li
-                    key={r.id}
-                    className={`flex items-start gap-3 rounded-xl px-3 py-2 ${me ? "bg-gold-200/40 ring-1 ring-gold-300" : ""}`}
-                  >
-                    <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-ink-100 text-sm font-semibold text-ink-700">
-                      {medal ?? i + 1}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="flex min-w-0 items-center gap-1.5 pt-1 font-medium">
-                        <span className="min-w-0 truncate">
-                          <Link href={`/accolades?student=${r.id}`} className="hover:text-gold-700 hover:underline" title={`See ${r.name}'s accolades and card`}>
-                            <span className={cards?.[r.id] ? nameStyleClass(cards[r.id].cls) : undefined}>{r.name}</span>
-                          </Link>
-                          {me && <span className="ml-1.5 text-xs font-semibold text-gold-700">(you)</span>}
-                        </span>
-                        {cards?.[r.id] && (
-                          <span className="shrink-0">
-                            <CardPeek data={cards[r.id]} />
-                          </span>
-                        )}
-                      </p>
-                      <AccoladeStrip cards={accolades[r.id] ?? []} studentName={r.name} size={28} tokens={badgeTokens?.[r.id]} />
-                    </div>
-                    <span className="w-12 shrink-0 pt-0.5 text-right font-display text-lg font-semibold text-amber-700 sm:w-20">
-                      {r.viewed}
-                    </span>
-                    <span className="w-12 shrink-0 pt-0.5 text-right font-display text-lg font-semibold text-emerald-700 sm:w-20">
-                      {r.completed}
-                    </span>
-                  </li>
-                );
-              })}
-            </ol>
-          </>
-        )}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/** Semester, historical and past leaderboards (never merged), plus the recent-completions feed. */
+export function Leaderboard({ boards, ...shared }: { boards: Leaderboards } & Shared) {
+  const { semester, historical, next, finished, recent } = boards;
+  const rule = "Ranked by papers completed, then papers viewed, then whoever got there first.";
+
+  const semesterPanel = semester ? (
+    <>
+      <h3 className="font-display text-xl font-semibold">{semester.term.name} Leaderboard</h3>
+      {semester.term.description && <p className="text-sm text-ink-700">{semester.term.description}</p>}
+      <p className="text-sm text-ink-600">
+        {rule} Out of {semester.totalPapers} papers this semester.
+        {semester.ended
+          ? " This semester's competition has ended."
+          : semester.term.ends_at
+            ? ` Ends ${day(new Date(Date.parse(semester.term.ends_at) - 1).toISOString())}.`
+            : ""}
+      </p>
+      <RankList rows={semester.rows} shared={shared} />
+    </>
+  ) : (
+    <p className="text-sm text-ink-600">
+      No semester is running right now.{next?.starts_at ? ` ${next.name} begins on ${day(next.starts_at)}.` : ""}
+    </p>
+  );
+
+  const historicalPanel = historical ? (
+    <>
+      <div className="rounded-xl bg-ink-900 px-4 py-3 text-white">
+        <h3 className="font-display text-xl font-semibold text-gold-300">Historical Leaderboard</h3>
+        <p className="text-sm text-white/80">All semesters combined, never reset. {rule}</p>
+      </div>
+      <RankList rows={historical.rows} shared={shared} />
+    </>
+  ) : (
+    <div className="rounded-xl border border-dashed border-ink-300 px-5 py-8 text-center">
+      <p className="font-display text-lg font-semibold">Historical Leaderboard is locked</p>
+      <p className="mx-auto mt-1 max-w-md text-sm text-ink-600">
+        It unlocks when {next?.name ?? "the next semester"} begins{next?.starts_at ? ` on ${day(next.starts_at)}` : ""}, and will combine every
+        semester from {semester?.term.name ?? "the first"} onwards.
+      </p>
+    </div>
+  );
+
+  const tabs = [
+    { id: "semester", label: semester?.term.name ?? "Current semester", panel: semesterPanel },
+    { id: "historical", label: "Historical", locked: !historical, panel: historicalPanel },
+    ...(finished.length
+      ? [
+          {
+            id: "past",
+            label: "Past semesters",
+            panel: (
+              <div className="space-y-8">
+                {finished.map(({ term, rows }) => (
+                  <div key={term.id}>
+                    <h3 className="font-display text-xl font-semibold">{term.name}: final standings</h3>
+                    <p className="text-sm text-ink-600">Final since {day(term.finalized_at!)}.</p>
+                    <RankList rows={rows} shared={shared} strips={false} />
+                  </div>
+                ))}
+              </div>
+            ),
+          },
+        ]
+      : []),
+  ];
+
+  return (
+    <section className="grid grid-cols-1 gap-6 lg:grid-cols-[1.6fr_1fr]">
+      <div className="card min-w-0 p-4 sm:p-6">
+        <h2 className="sr-only">Leaderboards</h2>
+        <LeaderboardTabs tabs={tabs} />
       </div>
 
-      <div className="card min-w-0 p-6">
+      <div className="card min-w-0 self-start p-6">
         <h2 className="font-display text-xl font-semibold">Recently completed</h2>
         {recent.length === 0 ? (
           <p className="mt-4 text-sm text-ink-600">Nobody has completed a paper yet. Be the first!</p>
@@ -109,7 +165,7 @@ export function Leaderboard({
                 <span className="mt-1.5 size-2 shrink-0 rounded-full bg-emerald-500" />
                 <div className="min-w-0">
                   <p>
-                    <span className={cards?.[c.studentId] ? nameStyleClass(cards[c.studentId].cls) : "font-semibold"}>{c.studentName}</span> completed{" "}
+                    <span className={shared.cards?.[c.studentId] ? nameStyleClass(shared.cards[c.studentId].cls) : "font-semibold"}>{c.studentName}</span> completed{" "}
                     <span className="font-medium">{c.paperTitle}</span>
                   </p>
                   <p className="text-xs text-ink-500">

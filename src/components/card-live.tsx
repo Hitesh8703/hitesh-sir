@@ -27,6 +27,7 @@ export function CardLive() {
       .channel("student-cards-live")
       .on("postgres_changes", { event: "*", schema: "public", table: "student_cards" }, refresh)
       .on("postgres_changes", { event: "*", schema: "public", table: "accolade_rarity" }, refresh)
+      .on("postgres_changes", { event: "*", schema: "public", table: "leaderboard_pulse" }, refresh)
       .subscribe((status) => {
         if (status !== "SUBSCRIBED") return;
         if (subscribedOnce) refresh(); // reconnected: catch up on anything missed meanwhile

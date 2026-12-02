@@ -3,17 +3,21 @@
 import "./student-card.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CLASS_STYLE, FOIL_MASK, FRAME_MASK, baseSvg, frameSvg, tierOf, type CardClass, type Decorations } from "@/lib/cards/art";
+import { RARITY_STYLE, type Rarity } from "@/lib/accolades/types";
+import { RarityMedal } from "@/components/rarity-medal";
 
 export type StudentCardData = {
   studentId: string;
   name: string;
   serial: string; // "0007"
   cls: CardClass;
-  rank: number;
+  /** Rank in the current semester (null when not taking part). */
+  rank: number | null;
+  joinedAt: string | null;
   papers: number;
   materials: number;
   distinct: number;
-  medals: { id: string; name: string; artwork: string }[];
+  medals: { id: string; name: string; artwork: string; rarity: Rarity }[];
   deco: Decorations;
   crown: boolean;
   secret: boolean;
@@ -41,42 +45,24 @@ function usePrefersReducedMotion() {
   return reduce;
 }
 
-function RankBadge({ p, cls, rank, crown }: { p: string; cls: CardClass; rank: number; crown: boolean }) {
-  const c = CLASS_STYLE[cls];
+function Crown({ p }: { p: string }) {
   return (
-    <div className="hsc-rank">
-      <svg viewBox="0 0 44 48" aria-hidden="true">
-        <defs>
-          <linearGradient id={`${p}-rk`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor={c.metal[2]} />
-            <stop offset=".5" stopColor={c.metal[3]} />
-            <stop offset="1" stopColor={c.metal[1]} />
-          </linearGradient>
-        </defs>
-        <polygon points="22,1 42,12 42,36 22,47 2,36 2,12" fill={`url(#${p}-rk)`} stroke={c.metal[5]} strokeWidth="1.5" />
-        <polygon points="22,5 38,14 38,34 22,43 6,34 6,14" fill="none" stroke="#fff" strokeOpacity=".5" strokeWidth=".8" />
-      </svg>
-      {crown && (
-        <svg className="hsc-crown" viewBox="0 0 30 20" aria-label="Rank 1 crown">
-          <defs>
-            <linearGradient id={`${p}-cr`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#fff3c4" />
-              <stop offset=".5" stopColor="#f2c75c" />
-              <stop offset="1" stopColor="#9a6a10" />
-            </linearGradient>
-          </defs>
-          <path d="M2,18 L4,6 L10,12 L15,2 L20,12 L26,6 L28,18 Z" fill={`url(#${p}-cr)`} stroke="#5a3d0a" strokeWidth="1" />
-          <circle cx="15" cy="2.5" r="1.8" fill="#fff" />
-          <rect x="2" y="16" width="26" height="3" fill="#9a6a10" />
-        </svg>
-      )}
-      <b>
-        <i>#</i>
-        {rank}
-      </b>
-    </div>
+    <svg className="hsc-crown" viewBox="0 0 30 20" aria-hidden="true">
+      <defs>
+        <linearGradient id={`${p}-cr`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#fff3c4" />
+          <stop offset=".5" stopColor="#f2c75c" />
+          <stop offset="1" stopColor="#9a6a10" />
+        </linearGradient>
+      </defs>
+      <path d="M2,18 L4,6 L10,12 L15,2 L20,12 L26,6 L28,18 Z" fill={`url(#${p}-cr)`} stroke="#5a3d0a" strokeWidth="1" />
+      <circle cx="15" cy="2.5" r="1.8" fill="#fff" />
+      <rect x="2" y="16" width="26" height="3" fill="#9a6a10" />
+    </svg>
   );
 }
+
+const joinedText = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" });
 
 /**
  * A student's identity card. The artwork is generated deterministically (identical on
@@ -110,19 +96,19 @@ export function StudentCard({ data, reveal = false, idSuffix = "" }: { data: Stu
     const ctx = canvas.current.getContext("2d");
     if (!ctx) return;
     const { n, hues, light, speed } = particles;
-    const ps = Array.from({ length: n }, () => ({ x: Math.random() * 300, y: Math.random() * 420, r: Math.random() * 1.3 + 0.3, v: (Math.random() * 0.25 + 0.06) * speed, p: Math.random() * 6.28 }));
+    const ps = Array.from({ length: n }, () => ({ x: Math.random() * 300, y: Math.random() * 470, r: Math.random() * 1.3 + 0.3, v: (Math.random() * 0.25 + 0.06) * speed, p: Math.random() * 6.28 }));
     let visible = true;
     let raf = 0;
     const io = new IntersectionObserver(([e]) => (visible = e.isIntersecting));
     io.observe(canvas.current);
     const tick = () => {
       if (visible) {
-        ctx.clearRect(0, 0, 300, 420);
+        ctx.clearRect(0, 0, 300, 470);
         for (const q of ps) {
           q.y -= q.v;
           q.p += 0.03;
           if (q.y < -4) {
-            q.y = 424;
+            q.y = 474;
             q.x = Math.random() * 300;
           }
           ctx.fillStyle = `hsla(${hues[(q.x | 0) % hues.length]} 100% ${light}% / ${0.35 + 0.45 * Math.sin(q.p)})`;
@@ -167,7 +153,15 @@ export function StudentCard({ data, reveal = false, idSuffix = "" }: { data: Stu
     "--foil-rest": String(c.foilRest), "--frame-mask": FRAME_MASK, "--sweep": `${c.metal[2]}cc`,
   } as React.CSSProperties;
 
-  const label = `${c.name} identity card for ${data.name}: rank ${data.rank}, ${data.papers} question papers and ${data.materials} study materials completed, ${data.distinct} different accolades, serial HS-26-${data.serial}`;
+  const label = [
+    `${c.name} identity card for ${data.name}`,
+    data.joinedAt && `joined ${joinedText(data.joinedAt)}`,
+    data.rank !== null && `semester rank ${data.rank}`,
+    `${data.papers} question papers and ${data.materials} study materials completed`,
+    `${data.distinct} different accolades`,
+    data.medals.length > 0 && `rarest accolades: ${data.medals.map((m) => `${m.name} (${RARITY_STYLE[m.rarity].label})`).join(", ")}`,
+    `serial HS-26-${data.serial}`,
+  ].filter(Boolean).join(", ");
 
   return (
     <div
@@ -198,7 +192,7 @@ export function StudentCard({ data, reveal = false, idSuffix = "" }: { data: Stu
         {c.fx.includes("spectral") && <div className="hsc-layer hsc-spectral hsc-clip" />}
         <div className="hsc-layer hsc-sweep hsc-clip" />
         {c.fx.includes("sweep2") && <div className="hsc-layer hsc-sweep hsc-sweep2 hsc-clip" />}
-        {particles && <canvas ref={canvas} className="hsc-layer hsc-fx" width={300} height={420} />}
+        {particles && <canvas ref={canvas} className="hsc-layer hsc-fx" width={300} height={470} />}
         {c.fx.includes("glass") && <div className="hsc-layer hsc-glass hsc-clip" />}
         {data.secret && <div className="hsc-layer hsc-cipher hsc-clip" />}
         <div className="hsc-layer hsc-content">
@@ -207,16 +201,38 @@ export function StudentCard({ data, reveal = false, idSuffix = "" }: { data: Stu
               {c.name}
               <small>{c.code}</small>
             </div>
-            <RankBadge p={p} cls={data.cls} rank={data.rank} crown={data.crown} />
+            <div className="hsc-serial">
+              <small>Serial</small>
+              HS-26-{data.serial}
+            </div>
           </div>
           <div className="hsc-name">
-            <b>{data.name}</b>
-            <span>STUDENT IDENTITY · HITESH SIR</span>
+            <b data-len={data.name.length > 22 ? "l" : data.name.length > 15 ? "m" : "s"}>{data.name}</b>
+            {data.joinedAt && <span>Joined {joinedText(data.joinedAt)}</span>}
           </div>
+          {data.medals.length > 0 && (
+            <div className="hsc-medals">
+              {data.medals.map((m) => (
+                <span key={m.id}>
+                  <RarityMedal src={m.artwork} alt={m.name} size={48} rarity={m.rarity} lazy={false} />
+                  <em>{m.name}</em>
+                  <small>{RARITY_STYLE[m.rarity].label}</small>
+                </span>
+              ))}
+            </div>
+          )}
           <div className="hsc-stats">
+            {data.rank !== null && (
+              <div>
+                <b>
+                  {data.crown && <Crown p={p} />}#{data.rank}
+                </b>
+                <small>Sem. rank</small>
+              </div>
+            )}
             <div>
-              <b>{data.rank}</b>
-              <small>Rank</small>
+              <b>{data.distinct}</b>
+              <small>Accolades</small>
             </div>
             <div>
               <b>{data.papers}</b>
@@ -226,25 +242,7 @@ export function StudentCard({ data, reveal = false, idSuffix = "" }: { data: Stu
               <b>{data.materials}</b>
               <small>Materials</small>
             </div>
-            <div>
-              <b>{data.distinct}</b>
-              <small>Accolades</small>
-            </div>
           </div>
-          <div className="hsc-medals">
-            {[0, 1, 2].map((i) => {
-              const m = data.medals[i];
-              return (
-                <span key={i}>
-                  {m && (
-                    // eslint-disable-next-line @next/next/no-img-element -- small local SVG medals
-                    <img src={m.artwork} alt={m.name} width={33} height={33} />
-                  )}
-                </span>
-              );
-            })}
-          </div>
-          <div className="hsc-serial">NO. HS · 26 · {data.serial}</div>
         </div>
         <div className="hsc-layer hsc-glare hsc-clip" />
         <div className="hsc-layer hsc-flash hsc-clip" />

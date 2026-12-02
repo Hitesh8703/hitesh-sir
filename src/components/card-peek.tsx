@@ -1,10 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import { CardChip, StudentCard, type StudentCardData } from "@/components/student-card";
+import { StudentCard, type StudentCardData } from "@/components/student-card";
 
-/** The leaderboard's class chip as a button: opens that student's identity card. */
+/** "View Card": opens that student's full identity card over the page (view only). */
 export function CardPeek({ data }: { data: StudentCardData }) {
   const [open, setOpen] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -21,11 +20,10 @@ export function CardPeek({ data }: { data: StudentCardData }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="rounded-sm transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500"
+        className="min-h-8 rounded-full px-3 py-1 text-xs font-semibold text-ink-800 ring-1 ring-ink-300 transition hover:bg-ink-900 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500"
         aria-label={`View ${data.name}'s identity card`}
-        title={`View ${data.name}'s card`}
       >
-        <CardChip cls={data.cls} />
+        View Card
       </button>
       <dialog
         ref={dialog}
@@ -34,23 +32,16 @@ export function CardPeek({ data }: { data: StudentCardData }) {
           if (e.target === dialog.current) setOpen(false); // click on the dark backdrop
         }}
         aria-label={`${data.name}'s identity card`}
-        className="m-auto overflow-visible border-0 bg-transparent p-0 backdrop:bg-ink-950/75 backdrop:backdrop-blur-sm"
+        className="m-auto max-h-dvh max-w-[100vw] overflow-x-hidden overflow-y-auto border-0 bg-transparent p-0 backdrop:bg-ink-950/85 backdrop:backdrop-blur-sm"
       >
         {open && (
-          <div className="flex flex-col items-center gap-4 p-4">
-            <StudentCard data={data} reveal idSuffix="peek" />
-            <div className="flex gap-2">
-              <Link
-                href={`/accolades?student=${data.studentId}`}
-                className="btn btn-sm border border-white/25 bg-white/10 text-white hover:bg-white/20"
-                onClick={() => setOpen(false)}
-              >
-                All accolades
-              </Link>
-              <button type="button" autoFocus onClick={() => setOpen(false)} className="btn btn-sm border border-white/25 bg-white/10 text-white hover:bg-white/20">
-                Close
-              </button>
+          <div className="flex flex-col items-center gap-5 px-6 py-6">
+            <div className="hsc-view">
+              <StudentCard data={data} reveal idSuffix="peek" />
             </div>
+            <button type="button" autoFocus onClick={() => setOpen(false)} className="btn border border-white/30 bg-white/10 text-white hover:bg-white/20">
+              Close
+            </button>
           </div>
         )}
       </dialog>
