@@ -9,7 +9,7 @@ import { checkRegistration, readRegistration, type RegistrationErrors, type Regi
 const FIELDS: { name: RegistrationField; label: string; hint?: string; autoComplete: string; type: string; placeholder?: string; max: number }[] = [
   { name: "full_name", label: "Full name", autoComplete: "name", type: "text", placeholder: "e.g. Hitesh", max: 120 },
   { name: "email", label: "Email address", autoComplete: "email", type: "email", placeholder: "you@example.com", max: 254, hint: "You will log in with this email." },
-  { name: "username", label: "User ID", autoComplete: "off", type: "text", placeholder: "e.g. priya.s", max: 30, hint: "3 to 30 letters, numbers, dots, dashes or underscores. Must be unique." },
+  { name: "username", label: "User ID", autoComplete: "off", type: "text", placeholder: "e.g. hitesh", max: 30, hint: "3 to 30 letters, numbers, dots, dashes or underscores. Must be unique." },
   { name: "password", label: "Password", autoComplete: "new-password", type: "password", max: 72, hint: "At least 8 characters, with at least one letter and one number." },
   { name: "confirm", label: "Confirm password", autoComplete: "new-password", type: "password", max: 72 },
 ];
