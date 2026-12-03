@@ -38,14 +38,14 @@ function keys() {
   return { enc: derive("encrypt"), mac: derive("hash"), tok: derive("token") };
 }
 
-function encrypt(data: unknown): string {
+export function encrypt(data: unknown): string {
   const iv = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", keys().enc, iv);
   const ct = Buffer.concat([cipher.update(JSON.stringify(data), "utf8"), cipher.final()]);
   return ["v1", iv.toString("base64url"), cipher.getAuthTag().toString("base64url"), ct.toString("base64url")].join(".");
 }
 
-function decrypt<T>(box: string | null): T | null {
+export function decrypt<T>(box: string | null): T | null {
   if (!box) return null;
   try {
     const [v, iv, tag, ct] = box.split(".");
@@ -182,14 +182,14 @@ export async function recordEnigmaEvent(studentId: string, event: EnigmaEvent): 
 
 // ------------------------------------------------------------------ signed interaction tokens
 
-type TokenPayload = { u: string; k: "badge" | "visit"; o: string; a?: string; x: number; n: string };
+type TokenPayload = { u: string; k: "badge" | "visit" | "mark" | "page"; o: string; a?: string; x: number; n: string };
 
 function sign(body: string) {
   return createHmac("sha256", keys().tok).update(body).digest("base64url");
 }
 
 /** Token proving the server showed `viewer` this accolade (or collection). Embedded in the page. */
-export function interactionToken(viewer: string, kind: "badge" | "visit", owner: string, accolade?: string): string {
+export function interactionToken(viewer: string, kind: TokenPayload["k"], owner: string, accolade?: string): string {
   const payload: TokenPayload = { u: viewer, k: kind, o: owner, ...(accolade ? { a: accolade } : {}), x: Date.now() + TOKEN_TTL_MS, n: randomBytes(12).toString("base64url") };
   const body = Buffer.from(JSON.stringify(payload)).toString("base64url");
   return `${body}.${sign(body)}`;
@@ -215,6 +215,11 @@ export async function acceptInteraction(viewer: string, token: string): Promise<
     if (expected.length !== given.length || !timingSafeEqual(expected, given)) return { unlocked: false };
     const p = JSON.parse(Buffer.from(body, "base64url").toString("utf8")) as TokenPayload;
     if (p.u !== viewer || Date.now() > p.x) return { unlocked: false };
+    if (p.k === "mark") return await (await import("./veiled")).recordMark(viewer, p.o); // may be used again
+    if (p.k === "page") {
+      if (p.o === "r" || p.o === "p") await (await import("./tracking")).saveVisit(viewer, p.o);
+      return { unlocked: false };
+    }
     const { error } = await createAdminClient().from("enigma_used_tokens").insert({ nonce: p.n, student_id: viewer });
     if (error) return { unlocked: false }; // replay / double click / refresh: counted once only
     const t = Date.now();

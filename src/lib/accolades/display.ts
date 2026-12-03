@@ -4,6 +4,7 @@ import { evaluateAccolades } from "./evaluate";
 import { loadEngineData, type AccoladeDef } from "./engine";
 import { cache } from "react";
 import { versioned } from "@/lib/class-data";
+import { veiledIds } from "./veiled";
 import { loadClassification, rarityOf, type Classification } from "./classification";
 import type { AccoladeCard } from "./types";
 
@@ -16,7 +17,7 @@ import type { AccoladeCard } from "./types";
 /** The portal's name in text stored before it was renamed (stored text itself is never changed). */
 export const currentName = <T extends string | null>(t: T) => t?.replaceAll("Hitesh Sir", "Hitesh") as T;
 
-function toCard(def: AccoladeDef, cls: Classification): Omit<AccoladeCard, "held" | "everEarned" | "statusText"> {
+function toCard(def: AccoladeDef, cls: Classification, veiled: Set<string>): Omit<AccoladeCard, "held" | "everEarned" | "statusText"> {
   const r = rarityOf(cls, def.id);
   return {
     id: def.id,
@@ -34,6 +35,7 @@ function toCard(def: AccoladeDef, cls: Classification): Omit<AccoladeCard, "held
     artwork: def.artwork,
     manualOnly: def.manual_only,
     secret: def.secret,
+    veiled: veiled.has(def.id),
     firstEarnedAt: null,
     lastEarnedAt: null,
     timesEarned: 0,
@@ -65,10 +67,11 @@ async function computeBoard(): Promise<AccoladeBoard> {
   const empty: AccoladeBoard = { installed: false, initialized: false, students: [], cards: {}, metrics: {} };
   try {
     const db = createAdminClient();
-    const [{ data: engine, error }, { input, defs, rows }, cls] = await Promise.all([
+    const [{ data: engine, error }, { input, defs, rows }, cls, veiled] = await Promise.all([
       db.from("accolade_engine").select("initialized_at").eq("id", 1).maybeSingle(),
       loadEngineData(db),
       loadClassification(db),
+      veiledIds(db),
     ]);
     if (error || !engine || !cls.installed) return empty; // the classification decides what stays hidden
     const { ranked, byStudent } = evaluateAccolades(input);
@@ -94,7 +97,7 @@ async function computeBoard(): Promise<AccoladeBoard> {
               ? ev.notHeldReason[def.id]
               : "Not earned yet";
         return {
-          ...toCard(def, cls),
+          ...toCard(def, cls, veiled),
           held,
           everEarned: !!row,
           statusText,
@@ -129,6 +132,16 @@ async function computeBoard(): Promise<AccoladeBoard> {
     console.error("Could not load accolades:", e);
     return empty;
   }
+}
+
+/**
+ * What one viewer may see. A private accolade reaches only a student who earned it themselves:
+ * apply this to every set of cards before it is sent to a browser.
+ */
+export function viewFor(board: AccoladeBoard, viewerId: string, admin = false): AccoladeBoard {
+  if (admin) return board;
+  const own = new Set((board.cards[viewerId] ?? []).filter((c) => c.veiled).map((c) => c.id));
+  return { ...board, cards: Object.fromEntries(Object.entries(board.cards).map(([id, list]) => [id, list.filter((c) => !c.veiled || own.has(c.id))])) };
 }
 
 /** Only the accolades each student currently holds (what the leaderboard shows). */

@@ -132,7 +132,7 @@ async function computeCards(): Promise<CardsBundle> {
       // The three rarest accolade types ever genuinely earned, by the live rarity. A revoked
       // permanent award (taken back by Hitesh) was not genuine; a lost dynamic one still counts.
       const medals = list
-        .filter((c) => c.everEarned && (c.held || c.kind === "dynamic"))
+        .filter((c) => c.everEarned && !c.veiled && (c.held || c.kind === "dynamic"))
         .sort((a, b) =>
           RARITY_RANK[b.rarity] - RARITY_RANK[a.rarity] ||
           (a.ownershipPct ?? 101) - (b.ownershipPct ?? 101) ||

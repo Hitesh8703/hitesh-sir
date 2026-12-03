@@ -15,6 +15,7 @@ export type AccoladeNotice = {
   name: string;
   artwork: string;
   kind: "permanent" | "dynamic";
+  secret: boolean;
 };
 
 export async function countUnseenAccoladeEvents(studentId: string): Promise<number> {
@@ -35,7 +36,7 @@ export async function takeUnseenAccoladeEvents(studentId: string): Promise<Accol
   const db = createAdminClient();
   const { data } = await db
     .from("accolade_events")
-    .select("id, event, via, reason, accolade_id, accolades!inner(name, artwork, kind, is_enabled)")
+    .select("id, event, via, reason, accolade_id, accolades!inner(name, artwork, kind, is_enabled, secret)")
     .eq("student_id", studentId)
     .is("seen_at", null)
     .order("id")
@@ -46,7 +47,7 @@ export async function takeUnseenAccoladeEvents(studentId: string): Promise<Accol
     via: AccoladeNotice["via"];
     reason: string | null;
     accolade_id: string;
-    accolades: { name: string; artwork: string; kind: "permanent" | "dynamic"; is_enabled: boolean };
+    accolades: { name: string; artwork: string; kind: "permanent" | "dynamic"; is_enabled: boolean; secret: boolean };
   }[];
   if (rows.length) {
     await db
@@ -66,5 +67,6 @@ export async function takeUnseenAccoladeEvents(studentId: string): Promise<Accol
       name: r.accolades.name,
       artwork: r.accolades.artwork,
       kind: r.accolades.kind,
+      secret: r.accolades.secret,
     }));
 }

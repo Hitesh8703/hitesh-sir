@@ -32,14 +32,17 @@ export function AccoladeToasts({ unseen }: { unseen: number }) {
     fetchAccoladeNotices()
       .then((notices) => {
         if (notices.length === 0) return;
-        const secrets = notices.filter((n) => n.event === "awarded" && n.accoladeId === "enigma");
-        const wins = notices.filter((n) => n.event === "awarded" && n.accoladeId !== "enigma");
+        const secrets = notices.filter((n) => n.event === "awarded" && n.secret);
+        const wins = notices.filter((n) => n.event === "awarded" && !n.secret);
         const losses = notices.filter((n) => n.event === "revoked");
         const next: Toast[] = secrets.map((s) => ({
           key: `s-${s.id}`,
           tone: "secret" as const,
           title: "✦ Secret accolade discovered ✦",
-          body: `You found your hidden path and unlocked ${s.name}. Nobody else has your path, and it stays secret.`,
+          body:
+            s.accoladeId === "enigma"
+              ? `You found your hidden path and unlocked ${s.name}. Nobody else has your path, and it stays secret.`
+              : `You unlocked ${s.name}.`,
           artwork: s.artwork,
         }));
         if (wins.length > 3) {

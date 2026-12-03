@@ -37,6 +37,8 @@ export type AccoladeCard = {
   artwork: string;
   manualOnly: boolean;
   secret: boolean;
+  /** Private: shown only to the student who earned it (and Hitesh). */
+  veiled: boolean;
   held: boolean;
   everEarned: boolean;
   statusText: string;

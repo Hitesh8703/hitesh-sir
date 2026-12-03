@@ -3,6 +3,8 @@ import { after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { evaluateAccolades, MASTERY_CATEGORY, type EvalInput, type PaperKind } from "./evaluate";
 import { ensureEnigmaPaths } from "./enigma";
+import { loadExpansion, updateTracking } from "./tracking";
+import { runVeiled } from "./veiled";
 import { syncCards } from "@/lib/cards/server";
 
 /*
@@ -114,7 +116,7 @@ async function loadProgress(db: Db): Promise<EvalInput["progress"]> {
 
 /** Everything the rules need, straight from the existing tables. */
 export async function loadEngineData(db: Db = createAdminClient()) {
-  const [{ deadlines, publications }, termData, students, papers, progress, completions, defs, rows, states] = await Promise.all([
+  const [{ deadlines, publications }, termData, students, papers, progress, completions, defs, rows, states, expansion] = await Promise.all([
     loadDeadlineData(db),
     loadTerms(db),
     fetchAll<{ id: string; full_name: string }>((f, t) =>
@@ -128,6 +130,7 @@ export async function loadEngineData(db: Db = createAdminClient()) {
       db.from("student_accolades").select("student_id, accolade_id, is_active, first_earned_at, last_earned_at, times_earned, last_revoked_at, revoke_reason, retroactive, achieved_at, note").order("student_id").order("accolade_id").range(f, t)),
     fetchAll<{ student_id: string; comeback_armed: boolean }>((f, t) =>
       db.from("accolade_student_state").select("student_id, comeback_armed").order("student_id").range(f, t)),
+    loadExpansion(db),
   ]);
 
   const mastery = defs.filter((d) => isMastery(d) && d.is_enabled).map((d) => ({ id: d.id, subject_id: d.subject_id, term_id: d.term_id }));
@@ -157,6 +160,7 @@ export async function loadEngineData(db: Db = createAdminClient()) {
     enabled: new Set(defs.filter((d) => d.is_enabled).map((d) => d.id)),
     deadlines,
     publications,
+    expansion,
   };
   return { input, defs, rows };
 }
@@ -195,10 +199,12 @@ export async function loadDeadlineData(db: Db = createAdminClient()) {
 /** One evaluation pass: compares eligibility with what is stored and fixes any difference. */
 async function evaluateAndApply(db: Db, via: Via): Promise<number> {
   const { input, defs, rows } = await loadEngineData(db);
+  await updateTracking(db, input);
+  // A problem here never stops the other accolades, and is never described.
+  let changes = await runVeiled(db, input).catch(() => 0);
   const { byStudent } = evaluateAccolades(input);
   const rowOf = new Map(rows.map((r) => [`${r.student_id}|${r.accolade_id}`, r]));
   const now = new Date().toISOString();
-  let changes = 0;
 
   for (const s of input.students) {
     const ev = byStudent.get(s.id)!;

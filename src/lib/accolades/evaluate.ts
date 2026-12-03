@@ -3,6 +3,7 @@
 // it is fully testable and is the single source of truth for every criterion.
 
 import { rankStudents, type RankedStudent } from "@/lib/ranking";
+import { classFacts, collectorSet, evaluateExpansion, type Expansion } from "./expansion";
 
 export type PaperKind = "question_paper" | "study_material";
 
@@ -58,6 +59,8 @@ export type EvalInput = {
   comebackArmed: Map<string, boolean>;
   /** Switched-on accolade ids. Only these are awarded, so only these count for The Collector. */
   enabled?: Set<string>;
+  /** Records behind the part 6 accolades (absent: those are not evaluated). */
+  expansion?: Expansion | null;
 };
 
 export type StudentEval = {
@@ -217,6 +220,7 @@ export function evaluateAccolades(input: EvalInput): { ranked: RankedStudent[]; 
     }
   }
 
+  const facts = input.expansion ? classFacts(input.expansion, input.students, input.completions, input.now) : null;
   const today = istDate(input.now);
   const yesterday = addDays(today, -1);
   const byStudent = new Map<string, StudentEval>();
@@ -633,6 +637,26 @@ export function evaluateAccolades(input: EvalInput): { ranked: RankedStudent[]; 
       else notHeldReason["insane-skill-issue"] = `${note} – that's 30% or more`;
     } else notHeldReason["insane-skill-issue"] = "No PDFs on the portal yet";
 
+    // ================= The accolades added in part 6 (rules in expansion.ts) =================
+    if (input.expansion && facts) {
+      const verdict = evaluateExpansion(
+        input.expansion,
+        facts,
+        {
+          id: s.id, universe, papers: input.papers, viewed: viewedIds, done: doneIds, firsts: myFirsts,
+          deadlines: mastery.flatMap((m) => {
+            const deadline = input.deadlines?.[m.id];
+            return m.subject_id && deadline && !notApplicable.has(m.id) ? [{ subject_id: m.subject_id, deadline }] : [];
+          }),
+        },
+        input.completions,
+        input.publications ?? [],
+        input.now,
+      );
+      for (const [id, g] of Object.entries(verdict.give)) give(id, g.note, g.at);
+      Object.assign(notHeldReason, verdict.not);
+    }
+
     // ---- Accolades built on other accolades
     // Only switched-on accolades are ever awarded, so only they count here.
     const ever = new Set([...(input.everEarned.get(s.id) ?? []), ...[...eligible].filter((id) => !input.enabled || input.enabled.has(id))]);
@@ -644,7 +668,17 @@ export function evaluateAccolades(input: EvalInput): { ranked: RankedStudent[]; 
       ever.add("five-star-student");
     }
     ever.delete("collector");
-    if (ever.size >= 10) give("collector", `${ever.size} different accolades earned`);
+    if (ever.size >= 10) {
+      give("collector", `${ever.size} different accolades earned`);
+      if (!input.enabled || input.enabled.has("collector")) ever.add("collector");
+    }
+    if (input.expansion && facts) {
+      const wanted = collectorSet(input.expansion, facts, universe, (id) => !notApplicable.has(id));
+      if (wanted.length > 0 && wanted.every((id) => ever.has(id) || (id === "collector" && input.everEarned.get(s.id)?.has(id)))) {
+        give("grand-collector", `All ${wanted.length} permanent accolades earned`);
+        context["grand-collector"] = { term: termId, subjects: universe };
+      }
+    }
 
     byStudent.set(s.id, {
       rank: me.rank,

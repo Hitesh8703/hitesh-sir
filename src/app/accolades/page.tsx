@@ -5,7 +5,8 @@ import { EmptyState, PageHeader } from "@/components/ui";
 import { VisitBeacon } from "@/components/accolades";
 import { AccoladeCollection } from "@/components/accolade-collection";
 import { interactionToken } from "@/lib/accolades/enigma";
-import { loadAccoladeBoard } from "@/lib/accolades/display";
+import { loadAccoladeBoard, viewFor } from "@/lib/accolades/display";
+import { SmallMark } from "@/components/small-mark";
 import { loadCards } from "@/lib/cards/server";
 import { CardPeek } from "@/components/card-peek";
 import { CardChip } from "@/components/card-chip";
@@ -16,8 +17,10 @@ export const metadata: Metadata = { title: "Achievements" };
 export default async function AccoladesPage({ searchParams }: { searchParams: Promise<{ student?: string }> }) {
   const { user, profile } = await requireUser();
   const { student } = await searchParams;
-  const [board, { cards: idCards }] = await Promise.all([loadAccoladeBoard(), loadCards()]);
+  const [fullBoard, { cards: idCards }] = await Promise.all([loadAccoladeBoard(), loadCards()]);
 
+  const admin = isAdmin(profile);
+  const board = viewFor(fullBoard, user.id, admin);
   if (!board.installed || !board.initialized) {
     return (
       <div className="space-y-8">
@@ -27,7 +30,6 @@ export default async function AccoladesPage({ searchParams }: { searchParams: Pr
     );
   }
 
-  const admin = isAdmin(profile);
   // Default: your own collection (students). Hitesh starts at the top student.
   const fallback = admin ? board.students[0]?.id : user.id;
   const selectedId = board.students.some((s) => s.id === student) ? student! : fallback;
@@ -95,6 +97,7 @@ export default async function AccoladesPage({ searchParams }: { searchParams: Pr
             </dl>
           </section>
           <AccoladeCollection key={selectedId} cards={cards} studentName={isMe ? "You" : selected.name} tokens={tokens} />
+          {!admin && <SmallMark token={interactionToken(user.id, "mark", "b")} />}
           <VisitBeacon token={visitToken} target={selectedId!} />
         </>
       ) : (
