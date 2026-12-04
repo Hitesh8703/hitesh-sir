@@ -2,7 +2,7 @@
 
 import "./student-card.css";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CLASS_STYLE, FOIL_MASK, FRAME_MASK, cardLayers, frameSvg, svgImage, tierOf, type CardClass, type Decorations } from "@/lib/cards/art";
+import { CLASS_STYLE, FOIL_MASK, FRAME_MASK, RIM_MASK, cardLayers, frameSvg, svgImage, tierOf, type CardClass, type Decorations } from "@/lib/cards/art";
 import { RARITY_STYLE, type Rarity } from "@/lib/accolades/types";
 import { RarityMedal } from "@/components/rarity-medal";
 
@@ -61,6 +61,17 @@ function Crown({ p }: { p: string }) {
       <rect x="2" y="16" width="26" height="3" fill="#9a6a10" />
     </svg>
   );
+}
+
+/** Lettering variables for a class name: its own fill, glow and sheen, growing with the class. */
+export function titleVars(cls: CardClass) {
+  const t = CLASS_STYLE[cls].title, n = tierOf(cls);
+  return { "--t-fill": t.fill, "--t-glow": t.glow, "--t-glow2": t.glow2, "--t-r1": `${(1.5 + n * 0.35).toFixed(2)}px`, "--t-r2": `${(3 + n * 0.9).toFixed(2)}px`, "--t-live": `${t.live || 1}s` } as Record<string, string>;
+}
+
+/** The class name in its own lettering (the same everywhere the card or its upgrade appears). */
+function TierName({ cls, as: Tag = "span" }: { cls: CardClass; as?: "span" | "b" }) {
+  return <Tag className={`hsc-tier${CLASS_STYLE[cls].title.live ? " hsc-tier-live" : ""}`} data-text={CLASS_STYLE[cls].name}>{CLASS_STYLE[cls].name}</Tag>;
 }
 
 const joinedText = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" });
@@ -153,6 +164,8 @@ export function StudentCard({ data, reveal = false, idSuffix = "" }: { data: Stu
     "--hi": c.hi, "--lo": c.lo, "--ink": c.ink, "--glow": `${c.metal[3]}66`, "--socket": c.metal[3], "--rule": `${c.metal[3]}44`,
     "--rank-ink": c.metal[5], "--sweep-time": c.sweep, "--flash": c.flash, "--foil-mask": FOIL_MASK[c.foil], "--foil-size": c.foilSize,
     "--foil-rest": String(c.foilRest), "--frame-mask": FRAME_MASK, "--sweep": `${c.metal[2]}cc`,
+    ...(c.foilGrad ? { "--foil-grad": c.foilGrad } : {}), ...(c.fx.includes("rim") ? { "--rim-mask": RIM_MASK } : {}),
+    ...titleVars(data.cls), ...c.vars,
   } as React.CSSProperties;
 
   const label = [
@@ -187,6 +200,7 @@ export function StudentCard({ data, reveal = false, idSuffix = "" }: { data: Stu
         if (e.pointerType !== "mouse") rest();
       }}
     >
+      {c.fx.includes("aura") && <div className="hsc-aura" />}
       <div className="hsc-shadow" />
       <div className="hsc-tilt">
         {/* eslint-disable-next-line @next/next/no-img-element -- generated artwork, not a file */}
@@ -194,11 +208,14 @@ export function StudentCard({ data, reveal = false, idSuffix = "" }: { data: Stu
         {moving && <div className="hsc-layer hsc-baseL" dangerouslySetInnerHTML={{ __html: moving }} />}
         {/* eslint-disable-next-line @next/next/no-img-element -- generated artwork, not a file */}
         <img className="hsc-layer hsc-frameL" src={frame} alt="" width={300} height={470} decoding="async" />
+        {c.fx.includes("caustic") && <div className="hsc-layer hsc-caustic hsc-clip" />}
         {c.fx.includes("radiance") && <div className="hsc-layer hsc-radiance hsc-clip" />}
+        {c.fx.includes("energy") && <div className="hsc-layer hsc-energy hsc-clip" />}
         {c.fx.includes("halo") && <div className="hsc-layer hsc-halo hsc-clip" />}
         {c.fx.includes("aurora") && <div className="hsc-layer hsc-aurora hsc-clip" />}
         <div className="hsc-layer hsc-foil hsc-clip" />
         {c.fx.includes("spectral") && <div className="hsc-layer hsc-spectral hsc-clip" />}
+        {c.fx.includes("rim") && <div className="hsc-layer hsc-rim" />}
         <div className="hsc-layer hsc-sweep hsc-clip" />
         {c.fx.includes("sweep2") && <div className="hsc-layer hsc-sweep hsc-sweep2 hsc-clip" />}
         {particles && !reduce && !lite && (
@@ -207,12 +224,14 @@ export function StudentCard({ data, reveal = false, idSuffix = "" }: { data: Stu
             <canvas width={300} height={940} />
           </div>
         )}
+        {c.fx.includes("comet") && <div className="hsc-layer hsc-comet hsc-clip" />}
+        {c.fx.includes("flare") && <div className="hsc-layer hsc-flare" />}
         {c.fx.includes("glass") && <div className="hsc-layer hsc-glass hsc-clip" />}
         {data.secret && <div className="hsc-layer hsc-cipher hsc-clip" />}
         <div className="hsc-layer hsc-content">
           <div className="hsc-top">
             <div className="hsc-cls">
-              {c.name}
+              <TierName cls={data.cls} />
               <small>{c.code}</small>
             </div>
             <div className="hsc-serial">
@@ -287,11 +306,11 @@ export function CardEvolution({ data, from, onDone }: { data: StudentCardData; f
     return () => window.removeEventListener("keydown", onKey);
   }, [onDone]);
   return (
-    <div className={`hsc-evo hsc-evo-${data.cls} ${phase === "new" ? "hsc-evo-done" : ""}`} data-tier={tier} role="dialog" aria-modal="true" aria-label={`Your card was upgraded to ${c.name}`} style={{ "--evo-hi": c.hi, "--evo-glow": c.flash, "--evo-acc": c.accent, "--evo-charge": `${charge}ms` } as React.CSSProperties}>
+    <div className={`hsc-evo hsc-evo-${data.cls} ${phase === "new" ? "hsc-evo-done" : ""}`} data-tier={tier} role="dialog" aria-modal="true" aria-label={`Your card was upgraded to ${c.name}`} style={{ "--evo-hi": c.hi, "--evo-glow": c.flash, "--evo-acc": c.accent, "--evo-charge": `${charge}ms`, ...titleVars(data.cls) } as React.CSSProperties}>
       <div className="hsc-evo-inner">
         <p className="hsc-evo-title">
           {phase === "old" ? "Your card is evolving…" : "Upgraded to"}
-          {phase === "new" && <b>{c.name}</b>}
+          {phase === "new" && <TierName cls={data.cls} as="b" />}
         </p>
         <div className="hsc-evo-stage">
           <div className="hsc-evo-burst" />

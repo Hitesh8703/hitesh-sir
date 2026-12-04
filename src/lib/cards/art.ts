@@ -23,8 +23,28 @@ export type Decorations = {
 };
 
 export type Foil = "dots" | "lines" | "rays" | "facets" | "full" | "shards" | "stars" | "nacre" | "guilloche" | "prism" | "apex";
-/** Extra animated layers drawn by the card component. */
-export type FxLayer = "halo" | "aurora" | "spectral" | "radiance" | "glass" | "sweep2";
+/**
+ * Extra animated layers drawn by the card component. Each class above Mythic adds layers the
+ * class below does not have, so every evolution brings new light, not just new colours.
+ */
+export type FxLayer =
+  | "halo" | "aurora" | "spectral" | "radiance" | "glass" | "sweep2"
+  | "rim" // light running around the frame
+  | "energy" // pulses travelling outward from the emblem through the material
+  | "caustic" // pools of coloured light drifting under the surface
+  | "comet" // shooting light crossing the card
+  | "flare" // a star glint breathing on the emblem
+  | "aura"; // light around the card's edge (Apex only)
+
+/** How the class name is lettered: its own metal or light, never another class's. */
+export type TitleTheme = {
+  /** Text fill (a CSS gradient whose first and last colours match, so the sheen loops cleanly). */
+  fill: string;
+  glow: string;
+  glow2: string;
+  /** Seconds for one pass of the moving sheen; 0 keeps the lettering still. */
+  live: number;
+};
 
 export type ClassStyle = {
   name: string;
@@ -42,20 +62,78 @@ export type ClassStyle = {
   flash: string;
   fx: FxLayer[];
   particles: { n: number; hues: number[]; light: number; speed: number } | null;
+  title: TitleTheme;
+  /** Colours of the holographic foil (the original rainbow when absent). */
+  foilGrad?: string;
+  /** Colours for the class's own effect layers (`--rim`, `--energy`, `--cau1` …). */
+  vars?: Record<string, string>;
 };
 
+const RAINBOW = "#ff7ad9, #ffd36e 20%, #8affd1 40%, #7aa8ff 60%, #e47aff 80%, #ff7ad9";
+
 export const CLASS_STYLE: Record<CardClass, ClassStyle> = {
-  bronze: { name: "BRONZE", code: "FORGE · MK I", sweep: "7s", metal: ["#2b1c10", "#a8642c", "#f2be86", "#c98544", "#5a3416", "#1c120a"], hi: "#f3c592", lo: "#a98a6c", ink: "#f6e6d4", accent: "#8d96a3", base: ["#1d2024", "#0f1114"], foil: "dots", foilSize: "14px", foilRest: 0.2, flash: "#ffb36b", fx: [], particles: null },
-  silver: { name: "SILVER", code: "ARC · MK II", sweep: "5s", metal: ["#3c424a", "#9aa3ae", "#ffffff", "#d6dce4", "#6b737e", "#2a2e34"], hi: "#ffffff", lo: "#a3acb8", ink: "#f4f7fb", accent: "#cfe3ff", base: ["#262b33", "#12151a"], foil: "lines", foilSize: "6px", foilRest: 0.2, flash: "#e8f1ff", fx: [], particles: null },
-  gold: { name: "GOLD", code: "SOVEREIGN · MK III", sweep: "6s", metal: ["#3b2705", "#b9861f", "#fff3c4", "#f2c75c", "#7a5310", "#241703"], hi: "#ffe39a", lo: "#b79b62", ink: "#fff6dc", accent: "#f2c75c", base: ["#141414", "#070707"], foil: "rays", foilSize: "100%", foilRest: 0.05, flash: "#ffd36e", fx: [], particles: null },
-  diamond: { name: "DIAMOND", code: "PRISM · MK IV", sweep: "4s", metal: ["#1b2a5e", "#5ab8ff", "#e9fbff", "#9be8ff", "#6c5cff", "#120f3a"], hi: "#dff8ff", lo: "#8fb3d9", ink: "#f2fbff", accent: "#9be8ff", base: ["#0e1640", "#060818"], foil: "facets", foilSize: "100%", foilRest: 0.12, flash: "#9be8ff", fx: [], particles: { n: 30, hues: [190, 210, 260], light: 85, speed: 1 } },
-  mythic: { name: "MYTHIC", code: "SINGULARITY · MK V", sweep: "3.5s", metal: ["#1a1a22", "#6b6f80", "#f4f5ff", "#b9bdd0", "#3b3e4c", "#0c0c12"], hi: "#ffffff", lo: "#a8acc4", ink: "#ffffff", accent: "#e8b8ff", base: ["#14121f", "#05040a"], foil: "full", foilSize: "100%", foilRest: 0.06, flash: "#e8b8ff", fx: ["halo"], particles: { n: 46, hues: [320, 45, 160, 220, 280], light: 85, speed: 1 } },
-  obsidian: { name: "OBSIDIAN", code: "VOLCANIC · MK VI", sweep: "5.5s", metal: ["#08080b", "#3a3d46", "#e3e6ee", "#8a8f9b", "#22242a", "#030304"], hi: "#ff8a95", lo: "#a3959a", ink: "#fff1f2", accent: "#e01e37", base: ["#0e0a0c", "#020102"], foil: "shards", foilSize: "100%", foilRest: 0.07, flash: "#ff2e4a", fx: ["halo"], particles: { n: 24, hues: [352, 5, 14], light: 62, speed: 0.7 } },
-  celestial: { name: "CELESTIAL", code: "AURORA · MK VII", sweep: "6s", metal: ["#26304a", "#a9b5c8", "#ffffff", "#e2e9f3", "#6c7a90", "#141a29"], hi: "#cfe6ff", lo: "#93a7c6", ink: "#f3f8ff", accent: "#4f8dff", base: ["#081640", "#02040e"], foil: "stars", foilSize: "11px", foilRest: 0.16, flash: "#7fd4ff", fx: ["aurora", "halo"], particles: { n: 40, hues: [200, 215, 170, 265], light: 88, speed: 0.45 } },
-  ethereal: { name: "ETHEREAL", code: "OPALINE · MK VIII", sweep: "7s", metal: ["#4d4958", "#cdc5d6", "#ffffff", "#f3eef7", "#9c94ab", "#2f2c38"], hi: "#fbe9ff", lo: "#b6abc4", ink: "#fffaff", accent: "#ffc8ea", base: ["#3d3456", "#161222"], foil: "nacre", foilSize: "100%", foilRest: 0.14, flash: "#f5d9ff", fx: ["spectral", "glass", "halo"], particles: { n: 34, hues: [300, 170, 255, 25], light: 90, speed: 0.4 } },
-  divine: { name: "DIVINE", code: "RADIANT · MK IX", sweep: "5s", metal: ["#4a3c1c", "#d6c394", "#fffdf3", "#f2e8c9", "#a38f58", "#2c2412"], hi: "#fff4d2", lo: "#c4b48a", ink: "#fffaf0", accent: "#e8edf5", base: ["#1d1a13", "#080705"], foil: "guilloche", foilSize: "100%", foilRest: 0.1, flash: "#fff0c0", fx: ["radiance", "halo", "sweep2"], particles: { n: 36, hues: [44, 50, 38], light: 82, speed: 0.5 } },
-  transcendent: { name: "TRANSCENDENT", code: "ASCENSION · MK X", sweep: "4.5s", metal: ["#171b38", "#4f6fd6", "#f6dcff", "#7fe3d0", "#b0569c", "#0e1024"], hi: "#e9e0ff", lo: "#a2a6cf", ink: "#fbf8ff", accent: "#8ff0dc", base: ["#0c0f22", "#03040b"], foil: "prism", foilSize: "22px", foilRest: 0.12, flash: "#c7a8ff", fx: ["halo", "spectral", "glass", "sweep2"], particles: { n: 50, hues: [190, 260, 320, 160, 45], light: 84, speed: 0.8 } },
-  apex: { name: "APEX", code: "ZENITH · MK XI", sweep: "4s", metal: ["#040405", "#4c4e55", "#f8f8fb", "#c9cdd6", "#1e1f24", "#000000"], hi: "#f6e2a8", lo: "#b3ad9c", ink: "#ffffff", accent: "#d9b25a", base: ["#09090b", "#000000"], foil: "apex", foilSize: "100%", foilRest: 0.08, flash: "#ffe7a3", fx: ["radiance", "halo", "glass", "sweep2"], particles: { n: 60, hues: [44, 48, 200, 300, 160], light: 84, speed: 0.6 } },
+  bronze: {
+    name: "BRONZE", code: "FORGE · MK I", sweep: "7s", metal: ["#2b1c10", "#a8642c", "#f2be86", "#c98544", "#5a3416", "#1c120a"], hi: "#f3c592", lo: "#a98a6c", ink: "#f6e6d4", accent: "#8d96a3", base: ["#1d2024", "#0f1114"], foil: "dots", foilSize: "14px", foilRest: 0.2, flash: "#ffb36b", fx: [], particles: null,
+    title: { fill: "linear-gradient(100deg, #c98544, #ffd9b0 45%, #f2be86 55%, #c98544)", glow: "rgba(242,170,100,.35)", glow2: "rgba(0,0,0,0)", live: 0 },
+  },
+  silver: {
+    name: "SILVER", code: "ARC · MK II", sweep: "5s", metal: ["#3c424a", "#9aa3ae", "#ffffff", "#d6dce4", "#6b737e", "#2a2e34"], hi: "#ffffff", lo: "#a3acb8", ink: "#f4f7fb", accent: "#cfe3ff", base: ["#262b33", "#12151a"], foil: "lines", foilSize: "6px", foilRest: 0.2, flash: "#e8f1ff", fx: [], particles: null,
+    title: { fill: "linear-gradient(100deg, #aeb6c2, #ffffff 45%, #e4e9f0 55%, #aeb6c2)", glow: "rgba(214,226,255,.5)", glow2: "rgba(0,0,0,0)", live: 0 },
+  },
+  gold: {
+    name: "GOLD", code: "SOVEREIGN · MK III", sweep: "6s", metal: ["#3b2705", "#b9861f", "#fff3c4", "#f2c75c", "#7a5310", "#241703"], hi: "#ffe39a", lo: "#b79b62", ink: "#fff6dc", accent: "#f2c75c", base: ["#141414", "#070707"], foil: "rays", foilSize: "100%", foilRest: 0.05, flash: "#ffd36e", fx: [], particles: null,
+    title: { fill: "linear-gradient(100deg, #d9a93a, #fff3c4 45%, #ffe08a 55%, #d9a93a)", glow: "rgba(255,190,60,.6)", glow2: "rgba(0,0,0,0)", live: 0 },
+  },
+  diamond: {
+    name: "DIAMOND", code: "PRISM · MK IV", sweep: "4s", metal: ["#1b2a5e", "#5ab8ff", "#e9fbff", "#9be8ff", "#6c5cff", "#120f3a"], hi: "#dff8ff", lo: "#8fb3d9", ink: "#f2fbff", accent: "#9be8ff", base: ["#0e1640", "#060818"], foil: "facets", foilSize: "100%", foilRest: 0.12, flash: "#9be8ff", fx: [], particles: { n: 30, hues: [190, 210, 260], light: 85, speed: 1 },
+    title: { fill: "linear-gradient(100deg, #9be8ff, #ffffff 30%, #c9f3ff 50%, #8fb8ff 70%, #c5b6ff 85%, #9be8ff)", glow: "rgba(120,215,255,.7)", glow2: "rgba(0,0,0,0)", live: 8 },
+  },
+  mythic: {
+    name: "MYTHIC", code: "SINGULARITY · MK V", sweep: "3.5s", metal: ["#1a1a22", "#6b6f80", "#f4f5ff", "#b9bdd0", "#3b3e4c", "#0c0c12"], hi: "#ffffff", lo: "#a8acc4", ink: "#ffffff", accent: "#e8b8ff", base: ["#14121f", "#05040a"], foil: "full", foilSize: "100%", foilRest: 0.06, flash: "#e8b8ff", fx: ["halo"], particles: { n: 46, hues: [320, 45, 160, 220, 280], light: 85, speed: 1 },
+    title: { fill: `linear-gradient(100deg, ${RAINBOW})`, glow: "rgba(232,170,255,.75)", glow2: "rgba(138,255,209,.3)", live: 6 },
+  },
+  obsidian: {
+    // Black volcanic glass: an oil-slick sheen over polished black, molten crimson in the fractures.
+    name: "OBSIDIAN", code: "VOLCANIC · MK VI", sweep: "5s", metal: ["#020203", "#1b1c22", "#aeb2be", "#3f4250", "#0f1015", "#000000"], hi: "#ff9aa5", lo: "#a3959a", ink: "#fff1f2", accent: "#ff2e4a", base: ["#0e0a0c", "#020102"], foil: "shards", foilSize: "100%", foilRest: 0.1, flash: "#ff2e4a", fx: ["halo", "energy", "rim", "glass"], particles: { n: 44, hues: [352, 8, 18, 280], light: 64, speed: 1.3 },
+    title: { fill: "linear-gradient(100deg, #7b7f8c, #d9dce4 12%, #ffffff 18%, #6a6e7a 28%, #ff4d63 42%, #b07bff 56%, #46e3c8 68%, #ffc9cf 78%, #7b7f8c 90%, #7b7f8c)", glow: "rgba(255,30,60,.9)", glow2: "rgba(150,90,255,.45)", live: 5 },
+    foilGrad: "repeating-linear-gradient(115deg, #ff2e4a 0%, #a02bff 6%, #2fd9c2 12%, #ffcf6e 18%, #ff5a8a 24%, #ff2e4a 30%)",
+    vars: { "--energy": "rgba(255,46,74,.95)", "--energy-mask": "repeating-conic-gradient(from 7deg at 50% 32.3%, #000 0 .8deg, transparent .8deg 9deg, #000 9deg 9.5deg, transparent 9.5deg 17deg)", "--rim": "conic-gradient(from 0deg, transparent 0 62%, rgba(255,46,74,.2) 72%, #ff2e4a 82%, #fff 85%, transparent 88%)", "--rim-time": "7s" },
+  },
+  celestial: {
+    // Midnight-anodised steel holding a living night sky.
+    name: "CELESTIAL", code: "AURORA · MK VII", sweep: "5.5s", metal: ["#08112e", "#3f63b8", "#eef5ff", "#8fb4ee", "#1d2f66", "#040817"], hi: "#bfe0ff", lo: "#93a7c6", ink: "#f3f8ff", accent: "#4f8dff", base: ["#081640", "#02040e"], foil: "stars", foilSize: "11px", foilRest: 0.2, flash: "#7fd4ff", fx: ["aurora", "halo", "rim", "comet", "glass"], particles: { n: 64, hues: [200, 215, 170, 265], light: 88, speed: 0.55 },
+    title: { fill: "linear-gradient(100deg, #e6f2ff, #9fd0ff 16%, #4f8dff 32%, #6affc8 50%, #b18cff 68%, #ffffff 84%, #e6f2ff)", glow: "rgba(79,141,255,.9)", glow2: "rgba(106,255,200,.45)", live: 6 },
+    foilGrad: "repeating-linear-gradient(115deg, #7fd4ff 0%, #4f8dff 6%, #6affc8 12%, #b18cff 18%, #ffffff 24%, #7fd4ff 30%)",
+    vars: { "--rim": "conic-gradient(from 0deg, transparent 0 58%, rgba(106,255,200,.25) 68%, #6affc8 76%, #fff 79%, transparent 82%)", "--rim2": "conic-gradient(from 180deg, transparent 0 66%, rgba(177,140,255,.3) 74%, #b18cff 80%, transparent 84%)", "--rim-time": "9s", "--comet": "#cfe9ff" },
+  },
+  ethereal: {
+    // Mother-of-pearl and opal glass: light pools shift colour under the surface.
+    name: "ETHEREAL", code: "OPALINE · MK VIII", sweep: "6s", metal: ["#3b2f4d", "#d7b8de", "#ffffff", "#bfeee2", "#9c86c4", "#241c33"], hi: "#ffe0f6", lo: "#b6abc4", ink: "#fffaff", accent: "#ffc8ea", base: ["#2e2646", "#100c1a"], foil: "nacre", foilSize: "100%", foilRest: 0.18, flash: "#f5d9ff", fx: ["spectral", "caustic", "glass", "halo", "rim"], particles: { n: 52, hues: [300, 170, 255, 25], light: 90, speed: 0.5 },
+    title: { fill: "linear-gradient(100deg, #ffe6f6, #ffb8e4 16%, #b8ffec 34%, #d4c4ff 52%, #ffd9b4 70%, #ffffff 85%, #ffe6f6)", glow: "rgba(255,150,225,.8)", glow2: "rgba(120,255,220,.5)", live: 7 },
+    foilGrad: "repeating-linear-gradient(115deg, #ffc8e8 0%, #c8fff0 7%, #d9ccff 14%, #ffe2c4 21%, #c8e4ff 26%, #ffc8e8 30%)",
+    vars: { "--rim": "conic-gradient(from 0deg, transparent 0 55%, rgba(255,200,232,.3) 66%, #ffd9f2 74%, #fff 77%, rgba(200,255,240,.6) 80%, transparent 85%)", "--rim-time": "11s", "--cau1": "rgba(255,170,225,.55)", "--cau2": "rgba(140,255,225,.5)", "--cau3": "rgba(190,170,255,.5)" },
+  },
+  divine: {
+    // White gold and ivory under a turning sun.
+    name: "DIVINE", code: "RADIANT · MK IX", sweep: "4.5s", metal: ["#3a2908", "#d8b260", "#fffbea", "#f3d991", "#9a7428", "#211604"], hi: "#ffeab0", lo: "#c4b48a", ink: "#fffaf0", accent: "#ffe39a", base: ["#1d1a13", "#080705"], foil: "guilloche", foilSize: "100%", foilRest: 0.12, flash: "#fff0c0", fx: ["radiance", "halo", "caustic", "rim", "flare", "sweep2", "glass"], particles: { n: 48, hues: [44, 50, 38], light: 82, speed: 0.6 },
+    title: { fill: "linear-gradient(100deg, #d6ad52, #fff6d6 16%, #ffffff 24%, #f2d58a 38%, #c69a3e 56%, #fffbe8 74%, #e8edf5 86%, #d6ad52)", glow: "rgba(255,205,100,.95)", glow2: "rgba(255,250,225,.6)", live: 4.5 },
+    foilGrad: "repeating-linear-gradient(115deg, #fff0c0 0%, #ffd36e 7%, #ffffff 13%, #e8edf5 19%, #f2c75c 25%, #fff0c0 30%)",
+    vars: { "--rim": "conic-gradient(from 0deg, transparent 0 60%, rgba(255,227,154,.3) 70%, #ffe39a 80%, #fff 83%, transparent 87%)", "--rim2": "conic-gradient(from 180deg, transparent 0 60%, rgba(255,227,154,.3) 70%, #ffe39a 80%, #fff 83%, transparent 87%)", "--rim-time": "8s", "--cau1": "rgba(255,214,120,.45)", "--cau2": "rgba(255,250,230,.4)", "--cau3": "rgba(232,237,245,.35)", "--flare": "#fff4d2" },
+  },
+  transcendent: {
+    // Living prism: every colour at once, moving through glass.
+    name: "TRANSCENDENT", code: "ASCENSION · MK X", sweep: "4s", metal: ["#171b38", "#4f6fd6", "#f6dcff", "#7fe3d0", "#b0569c", "#0e1024"], hi: "#efe6ff", lo: "#a2a6cf", ink: "#fbf8ff", accent: "#8ff0dc", base: ["#0c0f22", "#03040b"], foil: "prism", foilSize: "22px", foilRest: 0.15, flash: "#c7a8ff", fx: ["halo", "spectral", "caustic", "energy", "rim", "flare", "glass", "sweep2"], particles: { n: 60, hues: [190, 260, 320, 160, 45], light: 84, speed: 0.9 },
+    title: { fill: "linear-gradient(100deg, #7af0ff, #8f9bff 16%, #ff9be4 33%, #ffe08a 50%, #9bffcf 66%, #c7a8ff 83%, #7af0ff)", glow: "rgba(190,150,255,.95)", glow2: "rgba(120,240,215,.6)", live: 3.5 },
+    foilGrad: "repeating-linear-gradient(115deg, #7af0ff 0%, #8f9bff 5%, #ff9be4 10%, #ffe08a 15%, #9bffcf 20%, #c7a8ff 25%, #7af0ff 30%)",
+    vars: { "--rim": `conic-gradient(from 0deg, ${RAINBOW})`, "--rim-op": ".55", "--rim2": "conic-gradient(from 90deg, transparent 0 70%, #fff 80%, transparent 84%)", "--rim-time": "6s", "--energy": "rgba(199,168,255,.85)", "--energy-mask": "repeating-conic-gradient(from 0deg at 50% 32.3%, #000 0 .6deg, transparent .6deg 6deg)", "--cau1": "rgba(122,240,255,.45)", "--cau2": "rgba(255,155,228,.45)", "--cau3": "rgba(255,224,138,.4)", "--flare": "#f6dcff" },
+  },
+  apex: {
+    // Black chrome, yellow gold and a prismatic crown: the final class.
+    name: "APEX", code: "ZENITH · MK XI", sweep: "3.5s", metal: ["#000000", "#3b3426", "#fff4cf", "#d9b25a", "#17140e", "#000000"], hi: "#ffe7a3", lo: "#b3ad9c", ink: "#ffffff", accent: "#d9b25a", base: ["#09090b", "#000000"], foil: "apex", foilSize: "100%", foilRest: 0.1, flash: "#ffe7a3", fx: ["aura", "radiance", "halo", "caustic", "energy", "rim", "flare", "comet", "glass", "sweep2"], particles: { n: 70, hues: [44, 48, 200, 300, 160], light: 84, speed: 0.7 },
+    title: { fill: "linear-gradient(100deg, #c99a3a, #fff1c2 12%, #ffffff 18%, #e6c46a 28%, #9fe8ff 42%, #ff9be4 50%, #ffe08a 58%, #f8f8fb 70%, #d9b25a 84%, #c99a3a)", glow: "rgba(255,200,80,1)", glow2: "rgba(255,255,255,.65)", live: 3.2 },
+    foilGrad: "repeating-linear-gradient(115deg, #ffe08a 0%, #fff1c2 5%, #7af0ff 11%, #ff9be4 17%, #d9b25a 23%, #ffe08a 30%)",
+    vars: { "--rim": "conic-gradient(from 0deg, transparent 0 56%, rgba(217,178,90,.35) 68%, #ffe08a 78%, #fff 81%, transparent 85%)", "--rim2": "conic-gradient(from 180deg, transparent 0 62%, rgba(122,240,255,.35) 72%, #ff9be4 78%, #fff 80%, transparent 84%)", "--rim-time": "6.5s", "--energy": "rgba(255,224,150,.9)", "--energy-mask": "repeating-conic-gradient(from 0deg at 50% 32.3%, #000 0 .9deg, transparent .9deg 7.5deg)", "--cau1": "rgba(255,214,120,.4)", "--cau2": "rgba(122,240,255,.32)", "--cau3": "rgba(255,155,228,.3)", "--flare": "#fff1c2", "--comet": "#fff1c2" },
+  },
 };
 
 const W = 300;
@@ -599,6 +677,11 @@ export const FOIL_MASK: Record<Foil, string> = {
 
 export const FRAME_MASK = `url("data:image/svg+xml;utf8,${encodeURIComponent(
   `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 470' preserveAspectRatio='none'><path fill-rule='evenodd' d='${shell(0)} ${shell(14, 14)}'/><path d='${core()}' fill='none' stroke='black' stroke-width='4'/><path d='${DECK}' fill='none' stroke='black' stroke-width='3'/></svg>`,
+)}")`;
+
+/** The outer frame band, where the running light travels. */
+export const RIM_MASK = `url("data:image/svg+xml;utf8,${encodeURIComponent(
+  `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 470' preserveAspectRatio='none'><path fill-rule='evenodd' d='${shell(0.4)} ${shell(14.5, 14)}'/><path d='${core()}' fill='none' stroke='black' stroke-width='2'/></svg>`,
 )}")`;
 
 export const formatSerial = (n: number) => String(n).padStart(4, "0");
