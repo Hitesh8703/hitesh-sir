@@ -2,6 +2,7 @@
 // records the server loaded, so every rule can be tested on its own.
 
 import { rankStudents, type RankProgressRow } from "@/lib/ranking";
+import type { Elite } from "./elite";
 
 const DAY = 24 * 3600 * 1000;
 const IST = 5.5 * 3600 * 1000;
@@ -34,6 +35,8 @@ export type Expansion = {
   subjects: { id: string; created_at: string; archived_at: string | null }[];
   /** Permanent, switched-on, not secret, not personal: what The Grand Collector asks for. */
   collectible: string[];
+  /** Records behind the part 7 accolades (null before accolades-7.sql). */
+  elite?: Elite | null;
 };
 
 export const activeTerm = (x: Pick<Expansion, "terms">) => x.terms.find((t) => t.is_current && t.begun_at && !t.finalized_at) ?? null;

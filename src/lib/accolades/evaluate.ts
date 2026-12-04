@@ -4,6 +4,10 @@
 
 import { rankStudents, type RankedStudent } from "@/lib/ranking";
 import { classFacts, collectorSet, evaluateExpansion, type Expansion } from "./expansion";
+import { ELITE_ACCOLADES, evaluateElite, firstCompletions } from "./elite";
+
+/** The ten part 7 accolades are not asked for by The Grand Collector (its rule stays as it was). */
+const ELITE = new Set<string>(ELITE_ACCOLADES);
 
 export type PaperKind = "question_paper" | "study_material";
 
@@ -221,6 +225,7 @@ export function evaluateAccolades(input: EvalInput): { ranked: RankedStudent[]; 
   }
 
   const facts = input.expansion ? classFacts(input.expansion, input.students, input.completions, input.now) : null;
+  const rawFirsts = input.expansion?.elite ? firstCompletions(input.completions) : null;
   const today = istDate(input.now);
   const yesterday = addDays(today, -1);
   const byStudent = new Map<string, StudentEval>();
@@ -657,6 +662,13 @@ export function evaluateAccolades(input: EvalInput): { ranked: RankedStudent[]; 
       Object.assign(notHeldReason, verdict.not);
     }
 
+    // ================= The accolades added in part 7 (rules in elite.ts) =================
+    if (input.expansion?.elite && rawFirsts) {
+      const firsts = [...(rawFirsts.get(s.id) ?? [])].sort((a, b) => a.ms - b.ms || a.id - b.id);
+      const verdict = evaluateElite(input.expansion, input.expansion.elite, { id: s.id, universe, papers: input.papers, done: doneIds }, firsts, input.publications ?? [], input.now);
+      for (const [id, g] of Object.entries(verdict)) give(id, g.note, g.at);
+    }
+
     // ---- Accolades built on other accolades
     // Only switched-on accolades are ever awarded, so only they count here.
     const ever = new Set([...(input.everEarned.get(s.id) ?? []), ...[...eligible].filter((id) => !input.enabled || input.enabled.has(id))]);
@@ -673,7 +685,7 @@ export function evaluateAccolades(input: EvalInput): { ranked: RankedStudent[]; 
       if (!input.enabled || input.enabled.has("collector")) ever.add("collector");
     }
     if (input.expansion && facts) {
-      const wanted = collectorSet(input.expansion, facts, universe, (id) => !notApplicable.has(id));
+      const wanted = collectorSet(input.expansion, facts, universe, (id) => !notApplicable.has(id) && !ELITE.has(id));
       if (wanted.length > 0 && wanted.every((id) => ever.has(id) || (id === "collector" && input.everEarned.get(s.id)?.has(id)))) {
         give("grand-collector", `All ${wanted.length} permanent accolades earned`);
         context["grand-collector"] = { term: termId, subjects: universe };
