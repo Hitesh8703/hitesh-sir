@@ -74,6 +74,92 @@ function TierName({ cls, as: Tag = "span" }: { cls: CardClass; as?: "span" | "b"
   return <Tag className={`hsc-tier${CLASS_STYLE[cls].title.live ? " hsc-tier-live" : ""}`} data-text={CLASS_STYLE[cls].name}>{CLASS_STYLE[cls].name}</Tag>;
 }
 
+/**
+ * Pointer tilt. One animation loop eases the card toward where the pointer is and back to rest,
+ * then stops; nothing keeps running while the card is still. Mouse and pen tilt on hover; touch
+ * tilts only while a finger is down (a vertical swipe still scrolls the page and rests the card).
+ */
+function useTilt(ref: React.RefObject<HTMLDivElement | null>, reduce: boolean) {
+  const st = useRef({ tx: 0.5, ty: 0.5, x: 0.5, y: 0.5, on: false, raf: 0, last: 0 });
+  useEffect(() => {
+    const s = st.current;
+    return () => {
+      cancelAnimationFrame(s.raf);
+      s.raf = 0;
+    };
+  }, []);
+  const paint = () => {
+    const el = ref.current, s = st.current;
+    if (!el) return;
+    const dx = s.x - 0.5, dy = s.y - 0.5;
+    el.style.setProperty("--mx", `${(s.x * 100).toFixed(2)}%`);
+    el.style.setProperty("--my", `${(s.y * 100).toFixed(2)}%`);
+    el.style.setProperty("--rx", reduce ? "0deg" : `${(dx * 24).toFixed(3)}deg`);
+    el.style.setProperty("--ry", reduce ? "0deg" : `${(-dy * 18).toFixed(3)}deg`);
+    el.style.setProperty("--tx", reduce ? "0" : (dx * 2).toFixed(3));
+    el.style.setProperty("--ty", reduce ? "0" : (dy * 2).toFixed(3));
+    el.style.setProperty("--hyp", Math.min(1, Math.hypot(dx, dy) * 1.6).toFixed(3));
+  };
+  const step = (now: number) => {
+    const s = st.current;
+    const dt = Math.min(64, now - (s.last || now - 16));
+    s.last = now;
+    const k = reduce ? 1 : 1 - Math.exp(-dt / (s.on ? 90 : 160));
+    s.x += (s.tx - s.x) * k;
+    s.y += (s.ty - s.y) * k;
+    const done = Math.abs(s.tx - s.x) < 0.001 && Math.abs(s.ty - s.y) < 0.001;
+    if (done) {
+      s.x = s.tx;
+      s.y = s.ty;
+    }
+    paint();
+    if (!done) s.raf = requestAnimationFrame(step);
+    else {
+      s.raf = 0;
+      if (!s.on) ref.current?.classList.remove("hsc-active");
+    }
+  };
+  const kick = () => {
+    const s = st.current;
+    if (!s.raf) {
+      s.last = 0;
+      s.raf = requestAnimationFrame(step);
+    }
+  };
+  const aim = (e: React.PointerEvent) => {
+    const el = ref.current, s = st.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    s.tx = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+    s.ty = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
+    if (!s.on) {
+      s.on = true;
+      el.classList.add("hsc-active");
+    }
+    kick();
+  };
+  const rest = () => {
+    const s = st.current;
+    s.on = false;
+    s.tx = 0.5;
+    s.ty = 0.5;
+    kick();
+  };
+  return {
+    onPointerMove: (e: React.PointerEvent) => {
+      if (e.pointerType !== "touch" || st.current.on) aim(e);
+    },
+    onPointerDown: (e: React.PointerEvent) => {
+      if (e.pointerType === "touch") aim(e);
+    },
+    onPointerUp: (e: React.PointerEvent) => {
+      if (e.pointerType === "touch") rest();
+    },
+    onPointerLeave: rest,
+    onPointerCancel: rest,
+  };
+}
+
 const joinedText = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" });
 
 /**
@@ -83,7 +169,6 @@ const joinedText = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { 
 export function StudentCard({ data, reveal = false, idSuffix = "" }: { data: StudentCardData; reveal?: boolean; idSuffix?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const dust = useRef<HTMLDivElement>(null);
-  const moveFrame = useRef(0);
   const reduce = usePrefersReducedMotion();
   const lite = useWeakDevice();
   const [revealing, setRevealing] = useState(false);
@@ -92,7 +177,11 @@ export function StudentCard({ data, reveal = false, idSuffix = "" }: { data: Stu
   // Everything that does not move is handed to the browser as one ready-made picture, so it is
   // drawn once instead of on every animation frame. Only moving emblem parts stay live.
   const { still, moving } = useMemo(() => cardLayers(p, data.cls), [p, data.cls]);
-  const frame = useMemo(() => svgImage(frameSvg(p, data.cls, data.serial, data.deco)), [p, data.cls, data.serial, data.deco]);
+  // Keyed by value: a live refresh hands over a new (but equal) object and must not rebuild the frame.
+  const decoKey = JSON.stringify(data.deco);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- decoKey stands for data.deco
+  const frame = useMemo(() => svgImage(frameSvg(p, data.cls, data.serial, data.deco)), [p, data.cls, data.serial, decoKey]);
+  const tilt = useTilt(ref, reduce);
 
   // Opening animation (once on mount; skipped with reduced motion).
   useEffect(() => {
@@ -138,32 +227,10 @@ export function StudentCard({ data, reveal = false, idSuffix = "" }: { data: Stu
     return () => io.disconnect();
   }, []);
 
-  const move = (x: number, y: number) => {
-    const el = ref.current;
-    if (!el) return;
-    const r = el.getBoundingClientRect();
-    const px = Math.min(1, Math.max(0, (x - r.left) / r.width));
-    const py = Math.min(1, Math.max(0, (y - r.top) / r.height));
-    el.style.setProperty("--mx", `${px * 100}%`);
-    el.style.setProperty("--my", `${py * 100}%`);
-    if (!reduce) {
-      el.style.setProperty("--rx", `${(px - 0.5) * 28}deg`);
-      el.style.setProperty("--ry", `${(0.5 - py) * 22}deg`);
-    }
-    el.style.setProperty("--hyp", Math.min(1, Math.hypot(px - 0.5, py - 0.5) * 1.6).toFixed(3));
-  };
-  const rest = () => {
-    cancelAnimationFrame(moveFrame.current);
-    const el = ref.current;
-    if (!el) return;
-    el.classList.remove("hsc-active");
-    for (const [k, v] of [["--rx", "0deg"], ["--ry", "0deg"], ["--hyp", "0"], ["--mx", "50%"], ["--my", "50%"]]) el.style.setProperty(k, v);
-  };
-
   const style = {
     "--hi": c.hi, "--lo": c.lo, "--ink": c.ink, "--glow": `${c.metal[3]}66`, "--socket": c.metal[3], "--rule": `${c.metal[3]}44`,
     "--rank-ink": c.metal[5], "--sweep-time": c.sweep, "--flash": c.flash, "--foil-mask": FOIL_MASK[c.foil], "--foil-size": c.foilSize,
-    "--foil-rest": String(c.foilRest), "--frame-mask": FRAME_MASK, "--sweep": `${c.metal[2]}cc`,
+    "--foil-rest": String(c.foilRest), "--foil-gain": tierOf(data.cls) >= 6 ? ".24" : ".5", "--frame-mask": FRAME_MASK, "--sweep": `${c.metal[2]}cc`,
     ...(c.foilGrad ? { "--foil-grad": c.foilGrad } : {}), ...(c.fx.includes("rim") ? { "--rim-mask": RIM_MASK } : {}),
     ...titleVars(data.cls), ...c.vars,
   } as React.CSSProperties;
@@ -186,19 +253,6 @@ export function StudentCard({ data, reveal = false, idSuffix = "" }: { data: Stu
       style={style}
       role="img"
       aria-label={label}
-      onPointerMove={(e) => {
-        const { clientX: x, clientY: y } = e;
-        cancelAnimationFrame(moveFrame.current);
-        moveFrame.current = requestAnimationFrame(() => {
-          ref.current?.classList.add("hsc-active");
-          move(x, y);
-        });
-      }}
-      onPointerLeave={rest}
-      onPointerCancel={rest}
-      onPointerUp={(e) => {
-        if (e.pointerType !== "mouse") rest();
-      }}
     >
       {c.fx.includes("aura") && <div className="hsc-aura" />}
       <div className="hsc-shadow" />
@@ -280,6 +334,9 @@ export function StudentCard({ data, reveal = false, idSuffix = "" }: { data: Stu
         <div className="hsc-layer hsc-glare hsc-clip" />
         <div className="hsc-layer hsc-flash hsc-clip" />
       </div>
+      {/* Pointer input lands on this flat sheet that never moves, so the tilting artwork cannot pull
+          the card out from under the pointer (no enter/leave flicker at the edges). */}
+      <div className="hsc-hit" aria-hidden="true" {...tilt} />
     </div>
   );
 }

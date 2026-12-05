@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import type { EvalInput } from "./evaluate";
 import { activeTerm, findFirstBlood, trackTerm, type Expansion, type ExpansionTerm, type Reign, type TermState } from "./expansion";
 import { findVanguard, trackElite, type Elite } from "./elite";
+import { findFinalBlows, type FinalBlowClaim } from "./legends";
 
 /*
  * Records the facts the portal did not keep before (leaderboard history, reigns, page visits).
@@ -33,7 +34,7 @@ export async function loadExpansion(db: Db): Promise<Expansion | null> {
     if (["PGRST205", "42P01"].includes(start.error.code)) return null;
     throw new Error(start.error.message);
   }
-  const [terms, subjects, reigns, champions, claims, defs, termSubjects, elite] = await Promise.all([
+  const [terms, subjects, reigns, champions, claims, defs, termSubjects, elite, finalBlows] = await Promise.all([
     rows<ExpansionTerm>((f, t) => db.from("academic_terms").select("id, is_current, begun_at, ends_at, finalized_at").order("id").range(f, t)),
     rows<Expansion["subjects"][number]>((f, t) => db.from("subjects").select("id, created_at, archived_at").order("id").range(f, t)),
     rows<Reign>((f, t) => db.from("accolade_reigns").select("term_id, student_id, since, until, usurped").order("id").range(f, t)),
@@ -43,6 +44,7 @@ export async function loadExpansion(db: Db): Promise<Expansion | null> {
       db.from("accolades").select("id, kind, hidden, secret, veiled, manual_only, is_enabled").order("id").range(f, t)),
     rows<{ term_id: string; subject_id: string }>((f, t) => db.from("term_subjects").select("term_id, subject_id").order("term_id").order("subject_id").range(f, t)),
     loadElite(db),
+    loadFinalBlows(db),
   ]);
   const term = activeTerm({ terms });
   const [enrolled, activity, states] = term
@@ -70,6 +72,7 @@ export async function loadExpansion(db: Db): Promise<Expansion | null> {
     claims,
     subjects,
     elite,
+    finalBlows,
     collectible: defs.filter((d) => d.is_enabled && d.kind === "permanent" && !d.hidden && !d.secret && !d.veiled && !d.manual_only).map((d) => d.id),
   };
 }
@@ -94,6 +97,16 @@ const loadRivalries = (db: Db) =>
   rows<Elite["rivalries"][number]>((f, t) => db.from("accolade_rivalries").select("id, term_id, student_id, rival_id, gap, since, broken_at").order("id").range(f, t));
 const loadVanguard = (db: Db) =>
   rows<Elite["vanguard"][number]>((f, t) => db.from("vanguard_claims").select("term_id, slot, student_id, achieved_at").order("term_id").order("slot").range(f, t));
+
+/** The Final Blow claims. Null before accolades-8.sql (the accolade then is not evaluated). */
+async function loadFinalBlows(db: Db): Promise<FinalBlowClaim[] | null> {
+  const probe = await db.from("final_blow_claims").select("subject_id").limit(1);
+  if (probe.error) {
+    if (["PGRST205", "42P01"].includes(probe.error.code)) return null;
+    throw new Error(probe.error.message);
+  }
+  return rows<FinalBlowClaim>((f, t) => db.from("final_blow_claims").select("subject_id, student_id, achieved_at").order("subject_id").range(f, t));
+}
 
 const loadClaims = (db: Db) =>
   rows<Expansion["claims"][number]>((f, t) => db.from("first_blood_claims").select("subject_id, student_id, achieved_at").order("subject_id").range(f, t));
@@ -144,6 +157,14 @@ export async function updateTracking(db: Db, input: EvalInput): Promise<void> {
   if (wins.length) {
     ok(await db.from("first_blood_claims").upsert(wins, { onConflict: "subject_id", ignoreDuplicates: true }));
     x.claims = await loadClaims(db);
+  }
+  // The Final Blow: one student per subject, settled by the primary key.
+  if (x.finalBlows) {
+    const blows = findFinalBlows(input.subjects ?? x.subjects, x.finalBlows, input.completions, input.publications ?? []);
+    if (blows.length) {
+      ok(await db.from("final_blow_claims").upsert(blows, { onConflict: "subject_id", ignoreDuplicates: true }));
+      x.finalBlows = await loadFinalBlows(db);
+    }
   }
   if (e && eliteChange) await saveElite(db, x, e, eliteChange, input, at);
 }

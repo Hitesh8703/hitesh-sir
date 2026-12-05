@@ -5,6 +5,7 @@ import { loadEngineData, type AccoladeDef } from "./engine";
 import { cache } from "react";
 import { versioned } from "@/lib/class-data";
 import { veiledIds } from "./veiled";
+import { PRIVATE_RULE } from "./legends";
 import { loadClassification, rarityOf, type Classification } from "./classification";
 import type { AccoladeCard } from "./types";
 
@@ -141,7 +142,13 @@ async function computeBoard(): Promise<AccoladeBoard> {
 export function viewFor(board: AccoladeBoard, viewerId: string, admin = false): AccoladeBoard {
   if (admin) return board;
   const own = new Set((board.cards[viewerId] ?? []).filter((c) => c.veiled).map((c) => c.id));
-  return { ...board, cards: Object.fromEntries(Object.entries(board.cards).map(([id, list]) => [id, list.filter((c) => !c.veiled || own.has(c.id))])) };
+  // A private rule reaches only a student who has earned that accolade; others see only that it is held.
+  const earned = new Set((board.cards[viewerId] ?? []).filter((c) => c.held || c.everEarned).map((c) => c.id));
+  const shown = (c: AccoladeCard): AccoladeCard =>
+    PRIVATE_RULE.has(c.id) && !earned.has(c.id)
+      ? { ...c, description: "A secret accolade.", criteria: "How it is earned stays secret until you earn it yourself.", statusText: "", note: null, progress: null }
+      : c;
+  return { ...board, cards: Object.fromEntries(Object.entries(board.cards).map(([id, list]) => [id, list.filter((c) => !c.veiled || own.has(c.id)).map(shown)])) };
 }
 
 /** Only the accolades each student currently holds (what the leaderboard shows). */

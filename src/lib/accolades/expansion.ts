@@ -3,6 +3,7 @@
 
 import { rankStudents, type RankProgressRow } from "@/lib/ranking";
 import type { Elite } from "./elite";
+import type { FinalBlowClaim } from "./legends";
 
 const DAY = 24 * 3600 * 1000;
 const IST = 5.5 * 3600 * 1000;
@@ -37,6 +38,8 @@ export type Expansion = {
   collectible: string[];
   /** Records behind the part 7 accolades (null before accolades-7.sql). */
   elite?: Elite | null;
+  /** The Final Blow: one claim per subject (null before accolades-8.sql). */
+  finalBlows?: FinalBlowClaim[] | null;
 };
 
 export const activeTerm = (x: Pick<Expansion, "terms">) => x.terms.find((t) => t.is_current && t.begun_at && !t.finalized_at) ?? null;

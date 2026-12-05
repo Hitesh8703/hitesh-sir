@@ -134,6 +134,13 @@ export async function loadEngineData(db: Db = createAdminClient()) {
   ]);
 
   const mastery = defs.filter((d) => isMastery(d) && d.is_enabled).map((d) => ({ id: d.id, subject_id: d.subject_id, term_id: d.term_id }));
+  const permanent = new Set(defs.filter((d) => d.kind === "permanent").map((d) => d.id));
+  // When each permanent accolade was first earned: the real moment for backfilled awards.
+  const earnedAt = new Map<string, { id: string; at: string }[]>();
+  for (const r of rows) {
+    if (!permanent.has(r.accolade_id)) continue;
+    earnedAt.set(r.student_id, [...(earnedAt.get(r.student_id) ?? []), { id: r.accolade_id, at: r.achieved_at ?? r.first_earned_at }]);
+  }
   const everEarned = new Map<string, Set<string>>();
   const activeNow = new Map<string, Set<string>>();
   for (const r of rows) {
@@ -155,6 +162,8 @@ export async function loadEngineData(db: Db = createAdminClient()) {
     mastery,
     ...termData,
     everEarned,
+    earnedAt,
+    permanent,
     activeNow,
     comebackArmed: new Map(states.map((s) => [s.student_id, s.comeback_armed])),
     enabled: new Set(defs.filter((d) => d.is_enabled).map((d) => d.id)),

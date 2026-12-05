@@ -5,9 +5,10 @@
 import { rankStudents, type RankedStudent } from "@/lib/ranking";
 import { classFacts, collectorSet, evaluateExpansion, type Expansion } from "./expansion";
 import { ELITE_ACCOLADES, evaluateElite, firstCompletions } from "./elite";
+import { LEGEND_ACCOLADES, evaluateLegends, evaluateSovereign } from "./legends";
 
 /** The ten part 7 accolades are not asked for by The Grand Collector (its rule stays as it was). */
-const ELITE = new Set<string>(ELITE_ACCOLADES);
+const ELITE = new Set<string>([...ELITE_ACCOLADES, ...LEGEND_ACCOLADES]);
 
 export type PaperKind = "question_paper" | "study_material";
 
@@ -63,6 +64,10 @@ export type EvalInput = {
   comebackArmed: Map<string, boolean>;
   /** Switched-on accolade ids. Only these are awarded, so only these count for The Collector. */
   enabled?: Set<string>;
+  /** Permanent accolades and when each student first earned them (for The Sovereign). */
+  earnedAt?: Map<string, { id: string; at: string }[]>;
+  /** Ids of permanent accolades. */
+  permanent?: Set<string>;
   /** Records behind the part 6 accolades (absent: those are not evaluated). */
   expansion?: Expansion | null;
 };
@@ -225,7 +230,9 @@ export function evaluateAccolades(input: EvalInput): { ranked: RankedStudent[]; 
   }
 
   const facts = input.expansion ? classFacts(input.expansion, input.students, input.completions, input.now) : null;
-  const rawFirsts = input.expansion?.elite ? firstCompletions(input.completions) : null;
+  const rawFirsts = input.expansion ? firstCompletions(input.completions) : null;
+  const logOf = new Map<string, EvalInput["completions"]>();
+  for (const c of completionsInOrder) logOf.set(c.student_id, [...(logOf.get(c.student_id) ?? []), c]);
   const today = istDate(input.now);
   const yesterday = addDays(today, -1);
   const byStudent = new Map<string, StudentEval>();
@@ -669,6 +676,13 @@ export function evaluateAccolades(input: EvalInput): { ranked: RankedStudent[]; 
       for (const [id, g] of Object.entries(verdict)) give(id, g.note, g.at);
     }
 
+    // ================= The accolades added in part 8 (rules in legends.ts) =================
+    if (input.expansion && rawFirsts) {
+      const firsts = [...(rawFirsts.get(s.id) ?? [])].sort((a, b) => a.ms - b.ms || a.id - b.id);
+      const verdict = evaluateLegends(input.expansion, { id: s.id, universe, papers: input.papers, done: doneIds, log: logOf.get(s.id) ?? [] }, firsts, input.publications ?? [], input.now);
+      for (const [id, g] of Object.entries(verdict)) give(id, g.note, g.at);
+    }
+
     // ---- Accolades built on other accolades
     // Only switched-on accolades are ever awarded, so only they count here.
     const ever = new Set([...(input.everEarned.get(s.id) ?? []), ...[...eligible].filter((id) => !input.enabled || input.enabled.has(id))]);
@@ -690,6 +704,16 @@ export function evaluateAccolades(input: EvalInput): { ranked: RankedStudent[]; 
         give("grand-collector", `All ${wanted.length} permanent accolades earned`);
         context["grand-collector"] = { term: termId, subjects: universe };
       }
+    }
+
+    // ---- The Sovereign (part 8): counts every permanent accolade, including ones given above.
+    if (input.expansion?.elite && input.permanent) {
+      const earned = (input.earnedAt?.get(s.id) ?? []).map((e) => ({ id: e.id, ms: Date.parse(e.at) }));
+      for (const id of eligible) {
+        if (input.permanent.has(id) && (!input.enabled || input.enabled.has(id))) earned.push({ id, ms: Date.parse(achievedAt[id] ?? input.now.toISOString()) });
+      }
+      const crown = evaluateSovereign(input.expansion, input.expansion.elite.standings, s.id, earned);
+      if (crown) give("sovereign", crown.note, crown.at);
     }
 
     byStudent.set(s.id, {
